@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="FieldService.Api/FieldService.Api.csproj" Id="38ffb7c5-c04d-4abc-a4ed-c279e03978eb" />
+  <Project Path="FieldService.Application/FieldService.Application.csproj" Id="193715fc-e2e0-47e1-869e-b5b6cfdf0c55" />
+  <Project Path="FieldService.Domain/FieldService.Domain.csproj" Id="771bacc0-2876-404c-b3a5-d9ff4e806028" />
+  <Project Path="FieldService.Infrastructure/FieldService.Infrastructure.csproj" Id="52386696-30eb-4bf7-b4c6-7b59ccd334d1" />
+</Solution>
