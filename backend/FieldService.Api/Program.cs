@@ -1,3 +1,4 @@
+using FieldService.Api.Middleware;
 using FieldService.Api.Security;
 using FieldService.Domain.Abstractions;
 using FieldService.Infrastructure.Identity;
@@ -25,6 +26,8 @@ builder.Services
     .AddEntityFrameworkStores<AppDbContext>();
 
 var app = builder.Build();
+
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
