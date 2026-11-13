@@ -1,18 +1,88 @@
 using FieldService.Api.Middleware;
 using FieldService.Api.Security;
+using FieldService.Application.Exceptions;
+using FieldService.Application.Interfaces.Repositories;
+using FieldService.Application.Interfaces.Services;
+using FieldService.Application.Services;
 using FieldService.Domain.Abstractions;
+using FieldService.Infrastructure.Authentication;
 using FieldService.Infrastructure.Identity;
 using FieldService.Infrastructure.Persistence;
+using FieldService.Infrastructure.Repositories;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+// validation errors (400) use the same shape as every other error
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // Model validation failures aren't exceptions, so hand them to our middleware as one.
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .Where(entry => entry.Value?.Errors.Count > 0)
+                .ToDictionary(
+                    entry => entry.Key,
+                    entry => entry.Value!.Errors
+                        .Select(e => string.IsNullOrWhiteSpace(e.ErrorMessage) ? "Invalid value." : e.ErrorMessage)
+                        .ToArray());
 
+            throw new ValidationFailedException(errors);
+        };
+    });
+
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+});
+
+// Multi-tenancy
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ITenantProvider, TenantProvider>();
 
+// Settings
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
+
+// JWT authentication
+var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>()
+    ?? throw new InvalidOperationException("The 'Jwt' settings section is missing.");
+
+if (Encoding.UTF8.GetBytes(jwtSettings.Key).Length < 32)
+{
+    throw new InvalidOperationException("Jwt:Key is missing or shorter than 32 bytes. Set it in User Secrets or an environment variable.");
+}
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;   // keep our short claim names: sub, role, company_id
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtSettings.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtSettings.Audience,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Key)),
+            ClockSkew = TimeSpan.FromSeconds(30),
+            RoleClaimType = "role",
+            NameClaimType = "full_name"
+        };
+    });
+
+// every endpoint requires a logged-in user unless it is marked [AllowAnonymous]
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+// Database and Identity
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -25,17 +95,36 @@ builder.Services
     .AddRoles<ApplicationRole>()
     .AddEntityFrameworkStores<AppDbContext>();
 
+// Repositories and unit of work
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddScoped<ICompanyRepository, CompanyRepository>();
+
+// Services
+builder.Services.AddScoped<IIdentityService, IdentityService>();
+builder.Services.AddScoped<ITokenService, JwtTokenService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();   //the API description must be readable before login
+
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "Field Service API v1");
+        options.RoutePrefix = "swagger";          // the UI lives at /swagger
+        options.EnablePersistAuthorization();     // keeps your token after a page refresh
+    });
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();   
 app.UseAuthorization();
 app.MapControllers();
+
+await IdentitySeeder.SeedRolesAsync(app.Services);
 
 app.Run();
