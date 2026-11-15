@@ -11,19 +11,23 @@ namespace FieldService.Application.Services;
 public class AuthService : IAuthService
 {
     private const string InvalidCredentialsMessage = "Invalid email or password.";
+    private const string SessionExpiredMessage = "Your session has expired. Please log in again.";
 
     private readonly ICompanyRepository _companies;
+    private readonly IRefreshTokenRepository _refreshTokens;
     private readonly IIdentityService _identity;
     private readonly ITokenService _tokens;
     private readonly IUnitOfWork _unitOfWork;
 
     public AuthService(
         ICompanyRepository companies,
+        IRefreshTokenRepository refreshTokens,
         IIdentityService identity,
         ITokenService tokens,
         IUnitOfWork unitOfWork)
     {
         _companies = companies;
+        _refreshTokens = refreshTokens;
         _identity = identity;
         _tokens = tokens;
         _unitOfWork = unitOfWork;
@@ -50,9 +54,12 @@ public class AuthService : IAuthService
         var userId = await _identity.CreateUserAsync(
             company.Id, fullName, email, request.Password, Roles.Manager, cancellationToken);
 
-        await transaction.CommitAsync(cancellationToken);
+        var (response, _) = await IssueTokensAsync(
+            userId, fullName, email, company, new[] { Roles.Manager }, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return BuildResponse(userId, fullName, email, company, new[] { Roles.Manager });
+        await transaction.CommitAsync(cancellationToken);
+        return response;
     }
 
     public async Task<AuthResponse> LoginAsync(
@@ -70,18 +77,103 @@ public class AuthService : IAuthService
             throw new UnauthorizedException("This company account is not active.");
         }
 
-        return BuildResponse(user.Id, user.FullName, user.Email, company, user.Roles);
+        var (response, _) = await IssueTokensAsync(
+            user.Id, user.FullName, user.Email, company, user.Roles, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return response;
     }
 
-    private AuthResponse BuildResponse(
-        int userId, string fullName, string email, Company company, IReadOnlyList<string> roles)
+    public async Task<AuthResponse> RefreshAsync(
+        RefreshTokenRequest request, CancellationToken cancellationToken = default)
     {
-        var token = _tokens.CreateAccessToken(userId, email, fullName, company.Id, roles);
+        var hash = _tokens.HashRefreshToken(request.RefreshToken.Trim());
+        var stored = await _refreshTokens.GetByHashAsync(hash, cancellationToken);
 
-        return new AuthResponse
+        if (stored is null)
         {
-            AccessToken = token.AccessToken,
-            ExpiresAtUtc = token.ExpiresAtUtc,
+            throw new UnauthorizedException(SessionExpiredMessage);
+        }
+
+        if (stored.IsRevoked)
+        {
+            // A token that was already rotated and then shows up again may have been stolen:
+            // end every session of this user. A token revoked by logout is just rejected.
+            if (stored.ReplacedByTokenHash is not null)
+            {
+                await _refreshTokens.RevokeAllForUserAsync(stored.UserId, cancellationToken);
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+            }
+
+            throw new UnauthorizedException(SessionExpiredMessage);
+        }
+
+        if (stored.IsExpired(DateTime.UtcNow))
+        {
+            throw new UnauthorizedException(SessionExpiredMessage);
+        }
+
+        // Checked on every refresh, so deactivated users and locked accounts can't renew.
+        var user = await _identity.GetActiveUserAsync(stored.UserId, cancellationToken);
+        var company = user is null
+            ? null
+            : await _companies.GetByIdAsync(user.CompanyId, cancellationToken);
+
+        if (user is null || company is null || !company.IsActive)
+        {
+            stored.RevokedAtUtc = DateTime.UtcNow;
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            throw new UnauthorizedException(SessionExpiredMessage);
+        }
+
+        // Rotation: the old token dies, a new one is issued.
+        var (response, newHash) = await IssueTokensAsync(
+            user.Id, user.FullName, user.Email, company, user.Roles, cancellationToken);
+
+        stored.RevokedAtUtc = DateTime.UtcNow;
+        stored.ReplacedByTokenHash = newHash;
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return response;
+    }
+
+    public async Task LogoutAsync(
+        RefreshTokenRequest request, CancellationToken cancellationToken = default)
+    {
+        var hash = _tokens.HashRefreshToken(request.RefreshToken.Trim());
+        var stored = await _refreshTokens.GetByHashAsync(hash, cancellationToken);
+
+        // Logging out twice, or with an unknown token, is not an error.
+        if (stored is null || stored.IsRevoked)
+        {
+            return;
+        }
+
+        stored.RevokedAtUtc = DateTime.UtcNow;
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    // Creates the access token and a new refresh token (staged, not yet saved: the caller saves).
+    private async Task<(AuthResponse Response, string RefreshTokenHash)> IssueTokensAsync(
+        int userId, string fullName, string email, Company company,
+        IReadOnlyList<string> roles, CancellationToken cancellationToken)
+    {
+        var access = _tokens.CreateAccessToken(userId, email, fullName, company.Id, roles);
+        var refresh = _tokens.CreateRefreshToken();
+
+        await _refreshTokens.AddAsync(new RefreshToken
+        {
+            UserId = userId,
+            TokenHash = refresh.TokenHash,
+            ExpiresAtUtc = refresh.ExpiresAtUtc
+        }, cancellationToken);
+
+        var response = new AuthResponse
+        {
+            AccessToken = access.AccessToken,
+            ExpiresAtUtc = access.ExpiresAtUtc,
+            RefreshToken = refresh.Token,
+            RefreshTokenExpiresAtUtc = refresh.ExpiresAtUtc,
             User = new AuthUserDto
             {
                 Id = userId,
@@ -92,5 +184,7 @@ public class AuthService : IAuthService
                 Roles = roles
             }
         };
+
+        return (response, refresh.TokenHash);
     }
 }

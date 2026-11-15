@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using FieldService.Application.DTOs.Auth;
 using FieldService.Application.Interfaces.Services;
@@ -45,5 +46,21 @@ public class JwtTokenService : ITokenService
 
         var token = new JsonWebTokenHandler().CreateToken(descriptor);
         return new TokenResult(token, expires);
+    }
+
+    public RefreshTokenResult CreateRefreshToken()
+    {
+        // 64 random bytes from the OS cryptographic generator: not guessable.
+        var token = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(64));
+        var expires = DateTime.UtcNow.AddDays(_settings.RefreshTokenDays);
+
+        return new RefreshTokenResult(token, HashRefreshToken(token), expires);
+    }
+
+    public string HashRefreshToken(string token)
+    {
+        // 32 bytes as hex = 64 characters, which is the size of the TokenHash column.
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(token));
+        return Convert.ToHexString(hash);
     }
 }

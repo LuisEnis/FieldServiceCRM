@@ -13,4 +13,8 @@ public interface IIdentityService
     // Returns the user if the email and password are correct and the account is active; otherwise null.
     Task<UserIdentityInfo?> ValidateCredentialsAsync(
         string email, string password, CancellationToken cancellationToken = default);
+
+    // Returns the user if the account exists, is active and is not locked out; otherwise null.
+    // Used when refreshing a session, where no password is involved.
+    Task<UserIdentityInfo?> GetActiveUserAsync(int userId, CancellationToken cancellationToken = default);
 }

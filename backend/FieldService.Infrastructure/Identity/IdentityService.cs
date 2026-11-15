@@ -72,6 +72,20 @@ public class IdentityService : IIdentityService
         return new UserIdentityInfo(user.Id, user.FullName, user.Email!, user.CompanyId, roles.ToList());
     }
 
+    public async Task<UserIdentityInfo?> GetActiveUserAsync(
+        int userId, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+
+        if (user is null || !user.IsActive || await _userManager.IsLockedOutAsync(user))
+        {
+            return null;
+        }
+
+        var roles = await _userManager.GetRolesAsync(user);
+        return new UserIdentityInfo(user.Id, user.FullName, user.Email!, user.CompanyId, roles.ToList());
+    }
+
     private static Exception ToException(IdentityResult result)
     {
         if (result.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName"))

@@ -34,6 +34,26 @@ public class AuthController : ControllerBase
         return Ok(response);
     }
 
+    [AllowAnonymous]
+    [HttpPost("refresh")]
+    public async Task<ActionResult<AuthResponse>> Refresh(
+    RefreshTokenRequest request, CancellationToken cancellationToken)
+    {
+        var response = await _authService.RefreshAsync(request, cancellationToken);
+        return Ok(response);
+    }
+
+    // Anonymous on purpose: the access token may already have expired when someone logs out.
+    // The refresh token in the body is the proof of who is asking.
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout(
+        RefreshTokenRequest request, CancellationToken cancellationToken)
+    {
+        await _authService.LogoutAsync(request, cancellationToken);
+        return NoContent();
+    }
+
     // Handy for testing: shows what the server read from your token.
     [Authorize]
     [HttpGet("me")]

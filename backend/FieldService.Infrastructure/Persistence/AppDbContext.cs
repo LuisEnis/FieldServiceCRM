@@ -21,6 +21,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     public DbSet<Customer> Customers => Set<Customer>();
     public DbSet<ServiceTask> ServiceTasks => Set<ServiceTask>();
     public DbSet<TaskNote> TaskNotes => Set<TaskNote>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     // No tenant resolved => 0 => matches no rows (fails closed)
     private int CurrentCompanyId => _tenant.CompanyId ?? 0;
@@ -92,6 +93,18 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
 
             e.HasIndex(x => x.TaskId);
             e.HasQueryFilter(x => x.CompanyId == CurrentCompanyId);
+        });
+
+        b.Entity<RefreshToken>(e =>
+        {
+            e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            e.Property(x => x.ReplacedByTokenHash).HasMaxLength(64);
+
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            e.HasIndex(x => x.TokenHash).IsUnique();
+            e.HasIndex(x => x.UserId);
         });
     }
 
