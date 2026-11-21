@@ -86,6 +86,73 @@ public class IdentityService : IIdentityService
         return new UserIdentityInfo(user.Id, user.FullName, user.Email!, user.CompanyId, roles.ToList());
     }
 
+    public async Task UpdateFullNameAsync(
+    int userId, string fullName, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString())
+                   ?? throw new NotFoundException("Worker", userId);
+
+        user.FullName = fullName.Trim();
+
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            throw ToException(result);
+        }
+    }
+
+    public async Task SetActiveAsync(
+        int userId, bool isActive, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString())
+                   ?? throw new NotFoundException("Worker", userId);
+
+        user.IsActive = isActive;
+
+        var result = await _userManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            throw ToException(result);
+        }
+    }
+
+    public async Task ChangePasswordAsync(
+    int userId, string currentPassword, string newPassword, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString())
+                   ?? throw new NotFoundException("User", userId);
+
+        if (await _userManager.IsLockedOutAsync(user))
+        {
+            throw new BusinessRuleException("Too many failed attempts. Please try again later.");
+        }
+
+        if (!await _userManager.CheckPasswordAsync(user, currentPassword))
+        {
+            await _userManager.AccessFailedAsync(user);   // counts toward lockout
+            throw new ValidationFailedException(new Dictionary<string, string[]>
+            {
+                ["currentPassword"] = new[] { "The current password is incorrect." }
+            });
+        }
+
+        await _userManager.ResetAccessFailedCountAsync(user);
+
+        if (currentPassword == newPassword)
+        {
+            throw new ValidationFailedException(new Dictionary<string, string[]>
+            {
+                ["newPassword"] = new[] { "The new password must be different from the current one." }
+            });
+        }
+
+        var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+        if (!result.Succeeded)
+        {
+            throw ToException(result);
+        }
+    }
+
     private static Exception ToException(IdentityResult result)
     {
         if (result.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName"))

@@ -17,4 +17,14 @@ public interface IIdentityService
     // Returns the user if the account exists, is active and is not locked out; otherwise null.
     // Used when refreshing a session, where no password is involved.
     Task<UserIdentityInfo?> GetActiveUserAsync(int userId, CancellationToken cancellationToken = default);
+
+    // The callers (WorkerService) have already checked that the user belongs to the right company.
+    // Throws NotFoundException if the user doesn't exist.
+    Task UpdateFullNameAsync(int userId, string fullName, CancellationToken cancellationToken = default);
+    Task SetActiveAsync(int userId, bool isActive, CancellationToken cancellationToken = default);
+
+    // Checks the current password and sets the new one. A wrong current password counts toward lockout.
+    // Throws ValidationFailedException for a wrong current password or a weak new one.
+    Task ChangePasswordAsync(
+        int userId, string currentPassword, string newPassword, CancellationToken cancellationToken = default);
 }

@@ -54,6 +54,16 @@ public class AuthController : ControllerBase
         return NoContent();
     }
 
+    // Any logged-in user (worker or manager) can change their own password.
+    [Authorize]
+    [HttpPost("change-password")]
+    public async Task<ActionResult<AuthResponse>> ChangePassword(
+        ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        var response = await _authService.ChangePasswordAsync(request, cancellationToken);
+        return Ok(response);
+    }
+
     // Handy for testing: shows what the server read from your token.
     [Authorize]
     [HttpGet("me")]

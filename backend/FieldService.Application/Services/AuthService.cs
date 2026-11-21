@@ -5,6 +5,7 @@ using FieldService.Application.Interfaces.Services;
 using FieldService.Domain.Common;
 using FieldService.Domain.Entities;
 using FieldService.Domain.Enums;
+using FieldService.Domain.Abstractions;
 
 namespace FieldService.Application.Services;
 
@@ -17,6 +18,7 @@ public class AuthService : IAuthService
     private readonly IRefreshTokenRepository _refreshTokens;
     private readonly IIdentityService _identity;
     private readonly ITokenService _tokens;
+    private readonly ICurrentUser _currentUser;
     private readonly IUnitOfWork _unitOfWork;
 
     public AuthService(
@@ -24,12 +26,14 @@ public class AuthService : IAuthService
         IRefreshTokenRepository refreshTokens,
         IIdentityService identity,
         ITokenService tokens,
+        ICurrentUser currentUser,
         IUnitOfWork unitOfWork)
     {
         _companies = companies;
         _refreshTokens = refreshTokens;
         _identity = identity;
         _tokens = tokens;
+        _currentUser = currentUser;
         _unitOfWork = unitOfWork;
     }
 
@@ -151,6 +155,38 @@ public class AuthService : IAuthService
 
         stored.RevokedAtUtc = DateTime.UtcNow;
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<AuthResponse> ChangePasswordAsync(
+    ChangePasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        var userId = _currentUser.UserId
+                     ?? throw new UnauthorizedException("You must be logged in to change your password.");
+
+        // The password change, the ended sessions and the new tokens all succeed or none does.
+        await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
+
+        await _identity.ChangePasswordAsync(userId, request.CurrentPassword, request.NewPassword, cancellationToken);
+
+        var user = await _identity.GetActiveUserAsync(userId, cancellationToken)
+                   ?? throw new UnauthorizedException(SessionExpiredMessage);
+
+        var company = await _companies.GetByIdAsync(user.CompanyId, cancellationToken);
+        if (company is null || !company.IsActive)
+        {
+            throw new UnauthorizedException("This company account is not active.");
+        }
+
+        // Ends every existing session of this user, on every device...
+        await _refreshTokens.RevokeAllForUserAsync(userId, cancellationToken);
+
+        // ...then issues fresh tokens so the device making this request stays logged in.
+        var (response, _) = await IssueTokensAsync(
+            user.Id, user.FullName, user.Email, company, user.Roles, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        return response;
     }
 
     // Creates the access token and a new refresh token (staged, not yet saved: the caller saves).
