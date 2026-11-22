@@ -25,4 +25,11 @@ public class ServiceTask : TenantEntity
     public int CreatedById { get; set; }
 
     public ICollection<TaskNote> Notes { get; set; } = new List<TaskNote>();
+
+    // The single definition of "overdue", used when building responses. It isn't stored in the database,
+    // because it depends on the current time. The repository filter must apply the same rule in SQL.
+    public bool IsOverdue(DateTime nowUtc) =>
+        DueDateUtc is not null
+        && DueDateUtc < nowUtc
+        && (Status == ServiceTaskStatus.New || Status == ServiceTaskStatus.InProgress);
 }

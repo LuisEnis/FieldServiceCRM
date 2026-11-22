@@ -19,4 +19,10 @@ public class CurrentUser : ICurrentUser
             return int.TryParse(value, out var id) ? id : null;
         }
     }
+
+    // Works because we told JWT authentication that the "role" claim holds the roles.
+    public bool IsInRole(string role)
+    {
+        return _httpContextAccessor.HttpContext?.User.IsInRole(role) ?? false;
+    }
 }
