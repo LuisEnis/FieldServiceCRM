@@ -26,6 +26,15 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
     // No tenant resolved => 0 => matches no rows (fails closed)
     private int CurrentCompanyId => _tenant.CompanyId ?? 0;
 
+    // Applies to every DateTime and DateTime? property in the model.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        configurationBuilder.Properties<DateTime?>().HaveConversion<NullableUtcDateTimeConverter>();
+    }
+
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b);

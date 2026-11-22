@@ -8,5 +8,6 @@ public enum TaskStatusFilter
     Overdue = 4,    // computed: due date passed and the task is New or InProgress
     Done = 5,
     Archived = 6,
-    All = 7
+    All = 7,
+    Open = 8        // work still to do: New or InProgress
 }

@@ -20,4 +20,11 @@ public interface ITaskRepository
     // These stage the change; nothing is saved until IUnitOfWork.SaveChangesAsync.
     Task AddAsync(ServiceTask task, CancellationToken cancellationToken = default);
     Task AddNoteAsync(TaskNote note, CancellationToken cancellationToken = default);
+
+    // All the dashboard counts in a single database query. Archived tasks are never counted.
+    // assignedWorkerId limits the counts to one worker's tasks; null means the whole company.
+    // Unassigned = open tasks with no worker. CompletedSince = tasks completed at or after completedSinceUtc.
+    Task<TaskCounts> GetCountsAsync(
+        int? assignedWorkerId, DateTime nowUtc, DateTime completedSinceUtc,
+        CancellationToken cancellationToken = default);
 }

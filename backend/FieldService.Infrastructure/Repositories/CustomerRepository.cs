@@ -2,6 +2,7 @@
 using FieldService.Application.DTOs.Customers;
 using FieldService.Application.Interfaces.Repositories;
 using FieldService.Domain.Entities;
+using FieldService.Domain.Enums;
 using FieldService.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,6 +34,17 @@ public class CustomerRepository : ICustomerRepository
         {
             var city = query.City.Trim();
             customers = customers.Where(c => c.City == city);
+        }
+
+        if (query.HasOpenTasks is not null)
+        {
+            var wantsOpen = query.HasOpenTasks.Value;
+
+            customers = wantsOpen
+                ? customers.Where(c => c.Tasks.Any(t =>
+                    t.Status == ServiceTaskStatus.New || t.Status == ServiceTaskStatus.InProgress))
+                : customers.Where(c => !c.Tasks.Any(t =>
+                    t.Status == ServiceTaskStatus.New || t.Status == ServiceTaskStatus.InProgress));
         }
 
         if (!string.IsNullOrWhiteSpace(query.Search))

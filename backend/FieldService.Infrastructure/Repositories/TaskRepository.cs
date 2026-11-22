@@ -30,6 +30,8 @@ public class TaskRepository : ITaskRepository
         {
             TaskStatusFilter.New => tasks.Where(t => t.Status == ServiceTaskStatus.New),
             TaskStatusFilter.InProgress => tasks.Where(t => t.Status == ServiceTaskStatus.InProgress),
+            TaskStatusFilter.Open => tasks.Where(t =>
+                t.Status == ServiceTaskStatus.New || t.Status == ServiceTaskStatus.InProgress),
             TaskStatusFilter.Overdue => tasks.Where(t =>
                 t.DueDateUtc != null &&
                 t.DueDateUtc < nowUtc &&
@@ -123,6 +125,50 @@ public class TaskRepository : ITaskRepository
     public async Task AddNoteAsync(TaskNote note, CancellationToken cancellationToken = default)
     {
         await _db.TaskNotes.AddAsync(note, cancellationToken);
+    }
+
+    public async Task<TaskCounts> GetCountsAsync(
+    int? assignedWorkerId, DateTime nowUtc, DateTime completedSinceUtc,
+    CancellationToken cancellationToken = default)
+    {
+        // The company filter from AppDbContext is already applied. Archived tasks are never counted.
+        var tasks = _db.ServiceTasks
+            .AsNoTracking()
+            .Where(t => t.Status != ServiceTaskStatus.Archived);
+
+        if (assignedWorkerId is not null)
+        {
+            tasks = tasks.Where(t => t.AssignedWorkerId == assignedWorkerId);
+        }
+
+        // Grouping by a constant puts every row in one group, so all five counts
+        // are calculated by the database in one single query.
+        var counts = await tasks
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                New = g.Count(t => t.Status == ServiceTaskStatus.New),
+                InProgress = g.Count(t => t.Status == ServiceTaskStatus.InProgress),
+
+                // Same rule as ServiceTask.IsOverdue and the Overdue filter in GetPagedAsync.
+                Overdue = g.Count(t =>
+                    t.DueDateUtc != null &&
+                    t.DueDateUtc < nowUtc &&
+                    (t.Status == ServiceTaskStatus.New || t.Status == ServiceTaskStatus.InProgress)),
+
+                Unassigned = g.Count(t =>
+                    t.AssignedWorkerId == null &&
+                    (t.Status == ServiceTaskStatus.New || t.Status == ServiceTaskStatus.InProgress)),
+
+                CompletedSince = g.Count(t =>
+                    t.Status == ServiceTaskStatus.Done && t.CompletedAtUtc >= completedSinceUtc)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        // With no tasks at all there is no group, so the result is null: report zeros.
+        return counts is null
+            ? new TaskCounts(0, 0, 0, 0, 0)
+            : new TaskCounts(counts.New, counts.InProgress, counts.Overdue, counts.Unassigned, counts.CompletedSince);
     }
 
     private static IQueryable<ServiceTask> ApplySorting(IQueryable<ServiceTask> tasks, TaskQuery query)

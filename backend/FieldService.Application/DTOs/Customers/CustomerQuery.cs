@@ -9,4 +9,7 @@ public class CustomerQuery : PagedQuery
     public string? City { get; set; }
 
     public CustomerArchiveFilter Archive { get; set; } = CustomerArchiveFilter.Active;
+
+    // true: only customers with open (New or InProgress) tasks. false: only customers with none. null: everyone.
+    public bool? HasOpenTasks { get; set; }
 }
