@@ -1,3 +1,13 @@
 .page {
   padding: 24px;
 }
+
+.error {
+  color: var(--mat-sys-error, #b3261e);
+}
+
+pre {
+  margin-top: 16px;
+  overflow: auto;
+  font-size: 13px;
+}

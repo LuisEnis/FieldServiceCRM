@@ -2,9 +2,15 @@
   @if (auth.user(); as user) {
     <h1>Welcome, {{ user.fullName }}</h1>
     <p>{{ user.companyName }} · {{ user.roles.join(', ') }}</p>
-  } @else {
-    <h1>Not signed in</h1>
   }
 
-  <button mat-stroked-button type="button" (click)="auth.logout()">Sign out</button>
+  <button mat-stroked-button type="button" (click)="load()">Reload dashboard data</button>
+
+  @if (error(); as message) {
+    <p class="error">{{ message }}</p>
+  }
+
+  @if (data(); as dashboard) {
+    <pre>{{ dashboard | json }}</pre>
+  }
 </div>
