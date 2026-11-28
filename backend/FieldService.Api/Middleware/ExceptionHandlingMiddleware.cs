@@ -74,7 +74,6 @@ public class ExceptionHandlingMiddleware
             TraceId = context.TraceIdentifier
         };
 
-        context.Response.Clear();
         context.Response.StatusCode = result.Status;
         context.Response.ContentType = "application/json";
         await context.Response.WriteAsync(JsonSerializer.Serialize(response, JsonOptions));

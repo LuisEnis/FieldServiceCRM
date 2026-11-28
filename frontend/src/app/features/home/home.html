@@ -1,0 +1,10 @@
+<div class="page">
+  @if (auth.user(); as user) {
+    <h1>Welcome, {{ user.fullName }}</h1>
+    <p>{{ user.companyName }} · {{ user.roles.join(', ') }}</p>
+  } @else {
+    <h1>Not signed in</h1>
+  }
+
+  <button mat-stroked-button type="button" (click)="auth.logout()">Sign out</button>
+</div>
