@@ -1,0 +1,87 @@
+<div class="header">
+  <div>
+    <h1>Dashboard</h1>
+    @if (data(); as d) {
+      <span class="updated">Updated at {{ d.generatedAtUtc | date: 'HH:mm' }}</span>
+    }
+  </div>
+
+  <button mat-stroked-button type="button" (click)="load()" [disabled]="loading()">
+    <mat-icon>refresh</mat-icon>
+    Refresh
+  </button>
+</div>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+@if (data(); as d) {
+  <section class="stats">
+    <mat-card appearance="outlined" class="stat">
+      <div class="value">{{ d.newTasks }}</div>
+      <div class="label">New</div>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="stat">
+      <div class="value">{{ d.inProgressTasks }}</div>
+      <div class="label">In progress</div>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="stat" [class.danger]="d.overdueTasks > 0">
+      <div class="value">{{ d.overdueTasks }}</div>
+      <div class="label">Overdue</div>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="stat" [class.warn]="d.unassignedTasks > 0">
+      <div class="value">{{ d.unassignedTasks }}</div>
+      <div class="label">Unassigned</div>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="stat">
+      <div class="value">{{ d.completedLast7Days }}</div>
+      <div class="label">Completed, last 7 days</div>
+    </mat-card>
+
+    <mat-card appearance="outlined" class="stat">
+      <div class="value">{{ d.customersWithOpenTasks }}</div>
+      <div class="label">Customers waiting for work</div>
+    </mat-card>
+  </section>
+
+  <section class="lists">
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Overdue</mat-card-title>
+        <mat-card-subtitle>Soonest due first</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <app-task-list [tasks]="d.overdue" emptyText="No overdue tasks." />
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Due in the next 7 days</mat-card-title>
+        <mat-card-subtitle>Soonest due first</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <app-task-list [tasks]="d.dueSoon" emptyText="Nothing due this week." />
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Unassigned</mat-card-title>
+        <mat-card-subtitle>Open tasks with no worker</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <app-task-list [tasks]="d.unassigned" [showWorker]="false" emptyText="Every open task has a worker." />
+      </mat-card-content>
+    </mat-card>
+  </section>
+}

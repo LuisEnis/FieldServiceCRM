@@ -1,0 +1,29 @@
+@for (task of tasks(); track task.id) {
+  <div class="row">
+    <div class="main">
+      <div class="title">{{ task.title }}</div>
+      <div class="meta">
+        {{ task.customerName }} · {{ categoryLabels[task.category] }}
+        @if (showWorker()) {
+          · {{ task.assignedWorkerName ?? 'Unassigned' }}
+        }
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="badges">
+        <app-status-badge [status]="task.status" [overdue]="task.isOverdue" />
+        <app-priority-badge [priority]="task.priority" />
+      </div>
+      <div class="due">
+        @if (task.dueDateUtc) {
+          Due {{ task.dueDateUtc | date: 'EEE d MMM, HH:mm' }}
+        } @else {
+          No due date
+        }
+      </div>
+    </div>
+  </div>
+} @empty {
+  <p class="empty">{{ emptyText() }}</p>
+}

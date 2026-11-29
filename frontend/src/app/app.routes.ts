@@ -17,7 +17,8 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         title: 'Dashboard - Field Service',
-        loadComponent: () => import('./features/home/home').then(m => m.Home)
+        loadComponent: () =>
+          import('./features/dashboard/dashboard-page/dashboard-page').then(m => m.DashboardPage)
       },
       {
         path: 'tasks',

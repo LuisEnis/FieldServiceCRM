@@ -37,3 +37,20 @@ body {
   height: 100%;
 }
 /* You can add global styles to this file, and also import other style files */
+
+/* Small colored labels used for task status and priority */
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.badge.neutral { background: #e8eaed; color: #3c4043; }
+.badge.info    { background: #d2e3fc; color: #174ea6; }
+.badge.success { background: #ceead6; color: #0d652d; }
+.badge.warn    { background: #feefc3; color: #7a4f01; }
+.badge.danger  { background: #fad2cf; color: #a50e0e; }
+.badge.muted   { background: #f1f3f4; color: #80868b; }
