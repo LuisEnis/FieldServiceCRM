@@ -14,6 +14,15 @@ export function toErrorMessage(error: unknown): string {
 
     // Our API always answers errors in the same shape, with a readable message.
     const apiError = error.error as Partial<ApiError> | null;
+
+    // For validation problems, show the detailed reasons instead of the generic message.
+    if (apiError?.errors) {
+      const details = Object.values(apiError.errors).flat();
+      if (details.length > 0) {
+        return details.join(' ');
+      }
+    }
+
     if (apiError?.message) {
       return apiError.message;
     }

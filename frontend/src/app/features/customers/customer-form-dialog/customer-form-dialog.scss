@@ -1,0 +1,27 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+// Phone and email side by side on wide screens, stacked on a phone.
+.two-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+
+@media (max-width: 599px) {
+  .two-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.error {
+  color: var(--mat-sys-error, #b3261e);
+  margin: 0;
+}

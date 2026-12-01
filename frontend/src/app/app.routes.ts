@@ -29,9 +29,9 @@ export const routes: Routes = [
       {
         path: 'customers',
         title: 'Customers - Field Service',
-        data: { title: 'Customers' },
         canActivate: [roleGuard('Manager')],
-        loadComponent: () => import('./shared/placeholder').then(m => m.Placeholder)
+        loadComponent: () =>
+          import('./features/customers/customers-page/customers-page').then(m => m.CustomersPage)
       },
       {
         path: 'workers',
