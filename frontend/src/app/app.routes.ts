@@ -36,9 +36,9 @@ export const routes: Routes = [
       {
         path: 'workers',
         title: 'Workers - Field Service',
-        data: { title: 'Workers' },
         canActivate: [roleGuard('Manager')],
-        loadComponent: () => import('./shared/placeholder').then(m => m.Placeholder)
+        loadComponent: () =>
+          import('./features/workers/workers-page/workers-page').then(m => m.WorkersPage)
       },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' }
     ]
