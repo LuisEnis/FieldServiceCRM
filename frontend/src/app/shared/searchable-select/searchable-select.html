@@ -1,0 +1,47 @@
+<mat-form-field appearance="outline" subscriptSizing="dynamic">
+  <mat-label>{{ label() }}</mat-label>
+
+  <input
+    matInput
+    type="text"
+    autocomplete="off"
+    [formControl]="text"
+    [matAutocomplete]="auto"
+    [errorStateMatcher]="matcher"
+    [placeholder]="placeholder()"
+    (focus)="onFocus($event)"
+    (blur)="touch()"
+  />
+
+  @if (loading()) {
+    <mat-spinner matSuffix [diameter]="18" />
+  } @else if (clearable() && hasText() && !disabled()) {
+    <button matSuffix mat-icon-button type="button" aria-label="Clear" (click)="clear()">
+      <mat-icon>close</mat-icon>
+    </button>
+  } @else {
+    <mat-icon matSuffix>arrow_drop_down</mat-icon>
+  }
+
+  <mat-autocomplete
+    #auto="matAutocomplete"
+    [displayWith]="display"
+    (optionSelected)="onSelected($event.option.value)"
+    (closed)="onPanelClosed()"
+  >
+    @for (option of visible(); track option.value) {
+      <mat-option [value]="option">
+        {{ option.label }}
+        @if (option.hint) {
+          <span class="hint">{{ option.hint }}</span>
+        }
+      </mat-option>
+    } @empty {
+      @if (!loading()) {
+        <mat-option disabled>No matches</mat-option>
+      }
+    }
+  </mat-autocomplete>
+
+  <mat-error>{{ errorText() }}</mat-error>
+</mat-form-field>

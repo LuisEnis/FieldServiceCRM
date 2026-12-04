@@ -1,4 +1,5 @@
 .row {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -9,6 +10,23 @@
   &:last-child {
     border-bottom: none;
   }
+}
+
+.title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+// Stretches the link over the whole row, so tapping anywhere on a task opens it.
+.title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.title a:hover {
+  color: var(--mat-sys-primary, #0b57d0);
+  text-decoration: underline;
 }
 
 .main {

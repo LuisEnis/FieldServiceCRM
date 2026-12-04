@@ -1,0 +1,232 @@
+<a mat-button routerLink="/tasks" class="back">
+  <mat-icon>arrow_back</mat-icon>
+  {{ backLabel }}
+</a>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+@if (task(); as t) {
+  <header class="title-row">
+    <div class="title-block">
+      <h1>{{ t.title }}</h1>
+      <div class="badges">
+        <app-status-badge [status]="t.status" [overdue]="t.isOverdue" />
+        <app-priority-badge [priority]="t.priority" />
+        <span class="category">{{ categoryLabel(t.category) }}</span>
+      </div>
+    </div>
+
+    @if (isManager && t.status !== archivedStatus) {
+      <button mat-stroked-button type="button" (click)="edit()" [disabled]="busy()">
+        <mat-icon>edit</mat-icon>
+        Edit
+      </button>
+    }
+  </header>
+
+  @if (t.status === archivedStatus) {
+    <mat-card appearance="outlined" class="banner">
+      <span>This task is archived. It is hidden from the lists and can't be changed.</span>
+      @if (isManager) {
+        <button mat-flat-button type="button" (click)="restore()" [disabled]="busy()">Restore</button>
+      }
+    </mat-card>
+  }
+
+  <section class="grid">
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Customer and location</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <dl>
+          <dt>Customer</dt>
+          <dd>{{ t.customerName }}</dd>
+
+          <dt>Phone</dt>
+          <dd><a [href]="phoneUrl(t)">{{ t.customerPhone }}</a></dd>
+
+          <dt>Address</dt>
+          <dd>{{ t.customerAddress }}</dd>
+
+          @if (t.siteAddress) {
+            <dt>Job location</dt>
+            <dd>{{ t.siteAddress }}</dd>
+          }
+        </dl>
+
+        <a mat-stroked-button [href]="mapsUrl(t)" target="_blank" rel="noopener">
+          <mat-icon>map</mat-icon>
+          Open in maps
+        </a>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Schedule</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <dl>
+          <dt>Scheduled</dt>
+          <dd>
+            @if (t.scheduledAtUtc) {
+              {{ t.scheduledAtUtc | date: 'EEE d MMM y, HH:mm' }}
+            } @else {
+              <span class="muted-text">Not scheduled</span>
+            }
+          </dd>
+
+          <dt>Due</dt>
+          <dd>
+            @if (t.dueDateUtc) {
+              {{ t.dueDateUtc | date: 'EEE d MMM y, HH:mm' }}
+            } @else {
+              <span class="muted-text">No due date</span>
+            }
+          </dd>
+
+          <dt>Assigned to</dt>
+          <dd>
+            @if (t.assignedWorkerName) {
+              {{ t.assignedWorkerName }}
+            } @else {
+              <span class="muted-text">Unassigned</span>
+            }
+          </dd>
+
+          <dt>Created</dt>
+          <dd>{{ t.createdAtUtc | date: 'd MMM y, HH:mm' }}</dd>
+
+          @if (t.startedAtUtc) {
+            <dt>Started</dt>
+            <dd>{{ t.startedAtUtc | date: 'd MMM y, HH:mm' }}</dd>
+          }
+
+          @if (t.completedAtUtc) {
+            <dt>Completed</dt>
+            <dd>{{ t.completedAtUtc | date: 'd MMM y, HH:mm' }}</dd>
+          }
+        </dl>
+      </mat-card-content>
+    </mat-card>
+  </section>
+
+  @if (t.description) {
+    <mat-card appearance="outlined" class="block">
+      <mat-card-header>
+        <mat-card-title>Description</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <p class="pre">{{ t.description }}</p>
+      </mat-card-content>
+    </mat-card>
+  }
+
+  @if (statusActions().length > 0) {
+    <mat-card appearance="outlined" class="block">
+      <mat-card-header>
+        <mat-card-title>Update status</mat-card-title>
+      </mat-card-header>
+      <mat-card-content class="actions">
+        @for (action of statusActions(); track action.status) {
+          <button
+            mat-flat-button
+            type="button"
+            [class.secondary]="!action.primary"
+            [disabled]="busy()"
+            (click)="changeStatus(action.status)"
+          >
+            <mat-icon>{{ action.icon }}</mat-icon>
+            {{ action.label }}
+          </button>
+        }
+      </mat-card-content>
+    </mat-card>
+  } @else if (!isManager && t.status !== archivedStatus) {
+    <mat-card appearance="outlined" class="block">
+      <mat-card-content>This task is completed. Only a manager can reopen it.</mat-card-content>
+    </mat-card>
+  }
+
+  @if (canAssign()) {
+    <mat-card appearance="outlined" class="block">
+      <mat-card-header>
+        <mat-card-title>Assigned worker</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <app-searchable-select
+          label="Worker"
+          placeholder="Unassigned"
+          [searchFn]="searchWorkers"
+          [initialLabel]="t.assignedWorkerName"
+          [formControl]="assignControl"
+        />
+      </mat-card-content>
+      <mat-card-actions>
+        <button
+          mat-flat-button
+          type="button"
+          (click)="assign()"
+          [disabled]="busy() || !assignChanged()"
+        >
+          Save assignment
+        </button>
+      </mat-card-actions>
+    </mat-card>
+  }
+
+  <mat-card appearance="outlined" class="block">
+    <mat-card-header>
+      <mat-card-title>Notes</mat-card-title>
+      <mat-card-subtitle>{{ t.notes.length }} {{ t.notes.length === 1 ? 'note' : 'notes' }}</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      @for (note of t.notes; track note.id) {
+        <div class="note">
+          <div class="note-meta">
+            <strong>{{ note.authorName }}</strong>
+            <span>{{ note.createdAtUtc | date: 'd MMM y, HH:mm' }}</span>
+          </div>
+          <p class="pre">{{ note.text }}</p>
+        </div>
+      } @empty {
+        <p class="muted-text">No notes yet.</p>
+      }
+
+      @if (t.status !== archivedStatus) {
+        <mat-form-field appearance="outline" class="note-field">
+          <mat-label>Add a note</mat-label>
+          <textarea matInput rows="3" [formControl]="noteControl"></textarea>
+          @if (noteControl.hasError('required')) {
+            <mat-error>Write something first</mat-error>
+          } @else if (noteControl.hasError('maxlength')) {
+            <mat-error>A note can have at most 2000 characters</mat-error>
+          }
+        </mat-form-field>
+      }
+    </mat-card-content>
+    @if (t.status !== archivedStatus) {
+      <mat-card-actions>
+        <button mat-flat-button type="button" (click)="addNote()" [disabled]="addingNote()">
+          Add note
+        </button>
+      </mat-card-actions>
+    }
+  </mat-card>
+
+  @if (isManager && t.status !== archivedStatus) {
+    <div class="danger-zone">
+      <button mat-stroked-button type="button" class="danger" (click)="archive()" [disabled]="busy()">
+        <mat-icon>archive</mat-icon>
+        Archive task
+      </button>
+    </div>
+  }
+}

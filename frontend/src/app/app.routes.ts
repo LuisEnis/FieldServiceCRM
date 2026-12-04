@@ -23,8 +23,13 @@ export const routes: Routes = [
       {
         path: 'tasks',
         title: 'Tasks - Field Service',
-        data: { title: 'Tasks' },
-        loadComponent: () => import('./shared/placeholder').then(m => m.Placeholder)
+        loadComponent: () => import('./features/tasks/tasks-page/tasks-page').then(m => m.TasksPage)
+      },
+      {
+        path: 'tasks/:id',
+        title: 'Task - Field Service',
+        loadComponent: () =>
+          import('./features/tasks/task-details-page/task-details-page').then(m => m.TaskDetailsPage)
       },
       {
         path: 'customers',

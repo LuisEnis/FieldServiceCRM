@@ -1,0 +1,187 @@
+<div class="header">
+  <h1>{{ title }}</h1>
+
+  <div class="header-actions">
+    <button mat-stroked-button type="button" (click)="refresh()" [disabled]="loading()">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+    @if (isManager) {
+      <button mat-flat-button type="button" (click)="add()">
+        <mat-icon>add</mat-icon>
+        Add task
+      </button>
+    }
+  </div>
+</div>
+
+<mat-card appearance="outlined" class="filters">
+  <div class="filter-grid">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="wide">
+      <mat-label>Search</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput [formControl]="search" placeholder="Title, description or customer" />
+      @if (search.value) {
+        <button matSuffix mat-icon-button type="button" aria-label="Clear search" (click)="search.setValue('')">
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+    </mat-form-field>
+
+    <app-searchable-select
+      label="Status"
+      [options]="statusOptions"
+      [clearable]="false"
+      [formControl]="status"
+    />
+
+    @if (isManager) {
+      <app-searchable-select
+        label="Customer"
+        placeholder="Any customer"
+        [searchFn]="searchCustomers"
+        [formControl]="customer"
+      />
+
+      <app-searchable-select
+        label="Worker"
+        placeholder="Any worker"
+        [searchFn]="searchWorkers"
+        [formControl]="worker"
+      />
+    }
+
+    <app-searchable-select
+      label="Category"
+      placeholder="Any category"
+      [options]="categoryOptions"
+      [formControl]="category"
+    />
+
+    <app-searchable-select
+      label="Priority"
+      placeholder="Any priority"
+      [options]="priorityOptions"
+      [formControl]="priority"
+    />
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Due between</mat-label>
+      <mat-date-range-input [rangePicker]="picker" [formGroup]="dateRange">
+        <input matStartDate formControlName="start" placeholder="From" />
+        <input matEndDate formControlName="end" placeholder="To" />
+      </mat-date-range-input>
+      <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      <mat-date-range-picker #picker />
+    </mat-form-field>
+  </div>
+
+  <div class="filter-actions">
+    @if (isManager) {
+      <mat-slide-toggle [checked]="unassigned()" (change)="onUnassignedChange($event.checked)">
+        Unassigned only
+      </mat-slide-toggle>
+    }
+    <span class="spacer"></span>
+    <button mat-button type="button" (click)="clearFilters()">Clear filters</button>
+  </div>
+</mat-card>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+@if (result(); as r) {
+  <mat-card appearance="outlined">
+    <!-- Wide screens: a sortable table -->
+    <div class="desktop-only table-wrap">
+      <table
+        mat-table
+        [dataSource]="r.items"
+        matSort
+        matSortDisableClear
+        [matSortActive]="query().sortBy"
+        [matSortDirection]="query().sortDirection"
+        (matSortChange)="onSort($event)"
+      >
+        <ng-container matColumnDef="title">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="title">Task</th>
+          <td mat-cell *matCellDef="let task">
+            <a class="title-link" [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="customer">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="customer">Customer</th>
+          <td mat-cell *matCellDef="let task">{{ task.customerName }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="category">
+          <th mat-header-cell *matHeaderCellDef>Category</th>
+          <td mat-cell *matCellDef="let task">{{ categoryLabel(task.category) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="priority">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="priority">Priority</th>
+          <td mat-cell *matCellDef="let task">
+            <app-priority-badge [priority]="task.priority" />
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="status">Status</th>
+          <td mat-cell *matCellDef="let task">
+            <app-status-badge [status]="task.status" [overdue]="task.isOverdue" />
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="worker">
+          <th mat-header-cell *matHeaderCellDef>Worker</th>
+          <td mat-cell *matCellDef="let task">
+            @if (task.assignedWorkerName) {
+              {{ task.assignedWorkerName }}
+            } @else {
+              <span class="muted-text">Unassigned</span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="dueDate">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="duedate">Due</th>
+          <td mat-cell *matCellDef="let task">
+            @if (task.dueDateUtc) {
+              {{ task.dueDateUtc | date: 'EEE d MMM, HH:mm' }}
+            } @else {
+              <span class="muted-text">No due date</span>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="empty" [attr.colspan]="columns.length">No tasks match these filters.</td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Narrow screens: a card list -->
+    <div class="mobile-only cards">
+      <app-task-list [tasks]="r.items" [showWorker]="isManager" emptyText="No tasks match these filters." />
+    </div>
+
+    <mat-paginator
+      [length]="r.totalCount"
+      [pageIndex]="query().page - 1"
+      [pageSize]="query().pageSize"
+      [pageSizeOptions]="[10, 25, 50]"
+      showFirstLastButtons
+      (page)="onPage($event)"
+    />
+  </mat-card>
+}

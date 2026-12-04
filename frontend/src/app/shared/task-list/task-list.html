@@ -1,7 +1,7 @@
 @for (task of tasks(); track task.id) {
   <div class="row">
     <div class="main">
-      <div class="title">{{ task.title }}</div>
+      <div class="title"><a [routerLink]="['/tasks', task.id]">{{ task.title }}</a></div>
       <div class="meta">
         {{ task.customerName }} · {{ categoryLabels[task.category] }}
         @if (showWorker()) {

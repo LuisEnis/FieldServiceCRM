@@ -1,0 +1,137 @@
+.back {
+  margin-bottom: 8px;
+}
+
+.error {
+  color: var(--mat-sys-error, #b3261e);
+}
+
+.title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 8px 0 16px;
+
+  h1 {
+    margin: 0 0 8px;
+  }
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.category {
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  background: #fef7e0;
+}
+
+// Two panels side by side on wide screens, stacked on a phone.
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.block {
+  margin-top: 16px;
+}
+
+mat-card-header {
+  padding-bottom: 8px;
+}
+
+// Label and value pairs.
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+}
+
+dt {
+  opacity: 0.7;
+}
+
+dd {
+  margin: 0;
+}
+
+.muted-text {
+  opacity: 0.6;
+}
+
+// Keeps the line breaks the user typed.
+.pre {
+  white-space: pre-wrap;
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  button {
+    min-height: 48px;
+  }
+}
+
+.secondary {
+  --mat-button-filled-container-color: #e8eaed;
+  --mat-button-filled-label-text-color: #1f1f1f;
+}
+
+.note {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--mat-sys-outline-variant, #e0e0e0);
+}
+
+.note-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 13px;
+  margin-bottom: 4px;
+
+  span {
+    opacity: 0.6;
+  }
+}
+
+.note-field {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.danger-zone {
+  margin-top: 24px;
+}
+
+.danger {
+  --mat-button-outlined-label-text-color: #b3261e;
+}
+
+@media (max-width: 599px) {
+  .title-row {
+    flex-direction: column;
+  }
+
+  .actions button {
+    flex: 1 1 100%;
+  }
+}
