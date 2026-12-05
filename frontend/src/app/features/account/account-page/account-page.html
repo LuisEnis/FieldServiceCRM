@@ -1,0 +1,100 @@
+<h1>Account</h1>
+
+<section class="grid">
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>Your account</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @if (auth.user(); as user) {
+        <dl>
+          <dt>Name</dt>
+          <dd>{{ user.fullName }}</dd>
+
+          <dt>Email</dt>
+          <dd>{{ user.email }}</dd>
+
+          <dt>Company</dt>
+          <dd>{{ user.companyName }}</dd>
+
+          <dt>Role</dt>
+          <dd>{{ role }}</dd>
+        </dl>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card appearance="outlined">
+    <mat-card-header>
+      <mat-card-title>Change password</mat-card-title>
+      <mat-card-subtitle>You stay signed in here; other devices will need to sign in again</mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <mat-form-field appearance="outline">
+          <mat-label>Current password</mat-label>
+          <input
+            matInput
+            [type]="hide() ? 'password' : 'text'"
+            formControlName="currentPassword"
+            autocomplete="current-password"
+          />
+          @if (form.controls.currentPassword.hasError('required')) {
+            <mat-error>Enter your current password</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>New password</mat-label>
+          <input
+            matInput
+            [type]="hide() ? 'password' : 'text'"
+            formControlName="newPassword"
+            autocomplete="new-password"
+          />
+          <mat-hint>8+ characters with upper and lower case letters, a digit and a symbol</mat-hint>
+          @if (form.controls.newPassword.hasError('required')) {
+            <mat-error>Enter a new password</mat-error>
+          } @else if (form.controls.newPassword.hasError('minlength')) {
+            <mat-error>The password needs at least 8 characters</mat-error>
+          } @else if (form.controls.newPassword.hasError('weakPassword')) {
+            <mat-error>Add upper and lower case letters, a digit and a symbol</mat-error>
+          } @else if (form.controls.newPassword.hasError('sameAsOther')) {
+            <mat-error>The new password must be different from the current one</mat-error>
+          } @else if (form.controls.newPassword.hasError('maxlength')) {
+            <mat-error>The password can have at most 100 characters</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Confirm new password</mat-label>
+          <input
+            matInput
+            [type]="hide() ? 'password' : 'text'"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+          />
+          @if (form.controls.confirmPassword.hasError('required')) {
+            <mat-error>Repeat the new password</mat-error>
+          } @else if (form.controls.confirmPassword.hasError('mismatch')) {
+            <mat-error>The passwords don't match</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-checkbox [checked]="!hide()" (change)="hide.set(!$event.checked)">Show passwords</mat-checkbox>
+
+        @if (errorMessage(); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+
+        <button mat-flat-button type="submit" class="submit" [disabled]="saving()">
+          @if (saving()) {
+            <mat-spinner [diameter]="20" />
+          } @else {
+            Change password
+          }
+        </button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</section>

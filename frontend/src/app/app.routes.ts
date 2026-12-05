@@ -32,6 +32,12 @@ export const routes: Routes = [
           import('./features/tasks/task-details-page/task-details-page').then(m => m.TaskDetailsPage)
       },
       {
+        path: 'account',
+        title: 'Account - Field Service',
+        loadComponent: () =>
+          import('./features/account/account-page/account-page').then(m => m.AccountPage)
+      },
+      {
         path: 'customers',
         title: 'Customers - Field Service',
         canActivate: [roleGuard('Manager')],

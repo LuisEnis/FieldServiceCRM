@@ -3,7 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, finalize, firstValueFrom, shareReplay, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AuthResponse, AuthUser, LoginRequest, UserRole } from '../models/auth.models';
+import { AuthResponse, AuthUser, ChangePasswordRequest, LoginRequest, UserRole } from '../models/auth.models';
 
 // What we keep in the browser between visits. The access token is NOT stored: it only lives in memory.
 interface StoredSession {
@@ -41,6 +41,13 @@ export class AuthService {
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${this.apiUrl}/login`, request)
+      .pipe(tap(response => this.startSession(response)));
+  }
+
+    // The server ends every other session of this user and sends fresh tokens, so this device stays signed in.
+  changePassword(request: ChangePasswordRequest): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${this.apiUrl}/change-password`, request)
       .pipe(tap(response => this.startSession(response)));
   }
 

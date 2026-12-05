@@ -18,3 +18,19 @@ export const strongPassword: ValidatorFn = control => {
 
   return strong ? null : { weakPassword: true };
 };
+
+// The field must have the same value as another field in the same form (for "confirm password").
+export function matchesControl(otherName: string): ValidatorFn {
+  return control => {
+    const other = control.parent?.get(otherName);
+    return other && control.value !== other.value ? { mismatch: true } : null;
+  };
+}
+
+// The field must NOT have the same value as another field in the same form (new password vs current).
+export function differsFromControl(otherName: string): ValidatorFn {
+  return control => {
+    const other = control.parent?.get(otherName);
+    return other && control.value && control.value === other.value ? { sameAsOther: true } : null;
+  };
+}

@@ -1,0 +1,53 @@
+// Two panels side by side on wide screens, stacked on a phone.
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+mat-card-header {
+  padding-bottom: 8px;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+
+dt {
+  opacity: 0.7;
+}
+
+dd {
+  margin: 0;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 480px;
+  padding-top: 8px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.error {
+  color: var(--mat-sys-error, #b3261e);
+  margin: 12px 0 0;
+}
+
+.submit {
+  height: 48px;
+  margin-top: 16px;
+}
+
+.success {
+  color: #0d652d;
+  margin: 12px 0 0;
+}

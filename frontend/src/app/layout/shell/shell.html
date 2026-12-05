@@ -44,6 +44,10 @@
         <mat-menu #userMenu="matMenu">
           <div class="menu-header">{{ user.companyName }} · {{ roleLabel() }}</div>
           <mat-divider />
+          <a mat-menu-item routerLink="/account">
+            <mat-icon>manage_accounts</mat-icon>
+            <span>Account</span>
+          </a>
           <button mat-menu-item type="button" (click)="auth.logout()">
             <mat-icon>logout</mat-icon>
             <span>Sign out</span>
