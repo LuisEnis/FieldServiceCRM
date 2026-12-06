@@ -36,6 +36,9 @@ namespace FieldService.Infrastructure.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsPlatform")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -44,7 +47,14 @@ namespace FieldService.Infrastructure.Migrations
                     b.Property<int>("Plan")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("SubscriptionEndsAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("IsPlatform")
+                        .IsUnique()
+                        .HasFilter("[IsPlatform] = 1");
 
                     b.ToTable("Companies");
                 });

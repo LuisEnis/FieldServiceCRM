@@ -42,6 +42,9 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, 
         b.Entity<Company>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(200).IsRequired();
+
+            // Only one company can be the platform company.
+            e.HasIndex(x => x.IsPlatform).IsUnique().HasFilter("[IsPlatform] = 1");
         });
 
         // Users have no tenant filter on purpose: login must find a user before a tenant is known.

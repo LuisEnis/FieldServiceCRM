@@ -149,6 +149,11 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
-await IdentitySeeder.SeedRolesAsync(app.Services);
+await IdentitySeeder.SeedAsync(
+    app.Services,
+    new AdminSeedOptions(
+        app.Configuration["Admin:Email"],
+        app.Configuration["Admin:Password"],
+        app.Configuration["Admin:FullName"] ?? "Platform Admin"));
 
 app.Run();
