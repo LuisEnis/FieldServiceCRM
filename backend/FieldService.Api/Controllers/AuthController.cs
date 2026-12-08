@@ -17,15 +17,6 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
-    [HttpPost("register-company")]
-    public async Task<ActionResult<AuthResponse>> RegisterCompany(
-        RegisterCompanyRequest request, CancellationToken cancellationToken)
-    {
-        var response = await _authService.RegisterCompanyAsync(request, cancellationToken);
-        return StatusCode(StatusCodes.Status201Created, response);
-    }
-
-    [AllowAnonymous]
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponse>> Login(
         LoginRequest request, CancellationToken cancellationToken)

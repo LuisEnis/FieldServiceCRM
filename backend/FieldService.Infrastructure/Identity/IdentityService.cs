@@ -153,6 +153,25 @@ public class IdentityService : IIdentityService
         }
     }
 
+    public async Task ResetPasswordAsync(
+    int userId, string newPassword, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString())
+                   ?? throw new NotFoundException("User", userId);
+
+        // The one-time code is created and used right here, and never sent to anyone.
+        var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var result = await _userManager.ResetPasswordAsync(user, token, newPassword);
+        if (!result.Succeeded)
+        {
+            throw ToException(result);
+        }
+
+        // Someone who forgot a password has often also been locked out by wrong guesses: unlock the account.
+        await _userManager.SetLockoutEndDateAsync(user, null);
+        await _userManager.ResetAccessFailedCountAsync(user);
+    }
+
     private static Exception ToException(IdentityResult result)
     {
         if (result.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName"))

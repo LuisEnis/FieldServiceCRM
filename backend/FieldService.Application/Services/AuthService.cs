@@ -2,9 +2,7 @@
 using FieldService.Application.Exceptions;
 using FieldService.Application.Interfaces.Repositories;
 using FieldService.Application.Interfaces.Services;
-using FieldService.Domain.Common;
 using FieldService.Domain.Entities;
-using FieldService.Domain.Enums;
 using FieldService.Domain.Abstractions;
 
 namespace FieldService.Application.Services;
@@ -37,35 +35,6 @@ public class AuthService : IAuthService
         _unitOfWork = unitOfWork;
     }
 
-    public async Task<AuthResponse> RegisterCompanyAsync(
-        RegisterCompanyRequest request, CancellationToken cancellationToken = default)
-    {
-        var fullName = request.FullName.Trim();
-        var email = request.Email.Trim();
-
-        // If anything below throws, the transaction is disposed without a commit and rolls back,
-        // so a failed registration never leaves an empty company behind.
-        await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
-
-        var company = new Company
-        {
-            Name = request.CompanyName.Trim(),
-            Plan = PlanType.Solo   // never taken from the request; plan changes are done by the platform owner
-        };
-        await _companies.AddAsync(company, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);   // generates company.Id
-
-        var userId = await _identity.CreateUserAsync(
-            company.Id, fullName, email, request.Password, Roles.Manager, cancellationToken);
-
-        var (response, _) = await IssueTokensAsync(
-            userId, fullName, email, company, new[] { Roles.Manager }, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        await transaction.CommitAsync(cancellationToken);
-        return response;
-    }
-
     public async Task<AuthResponse> LoginAsync(
         LoginRequest request, CancellationToken cancellationToken = default)
     {
@@ -75,11 +44,7 @@ public class AuthService : IAuthService
             throw new UnauthorizedException(InvalidCredentialsMessage);
         }
 
-        var company = await _companies.GetByIdAsync(user.CompanyId, cancellationToken);
-        if (company is null || !company.IsActive)
-        {
-            throw new UnauthorizedException("This company account is not active.");
-        }
+        var company = EnsureCompanyHasAccess(await _companies.GetByIdAsync(user.CompanyId, cancellationToken));
 
         var (response, _) = await IssueTokensAsync(
             user.Id, user.FullName, user.Email, company, user.Roles, cancellationToken);
@@ -123,7 +88,7 @@ public class AuthService : IAuthService
             ? null
             : await _companies.GetByIdAsync(user.CompanyId, cancellationToken);
 
-        if (user is null || company is null || !company.IsActive)
+        if (user is null || company is null || !company.HasAccess(DateTime.UtcNow))
         {
             stored.RevokedAtUtc = DateTime.UtcNow;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -171,11 +136,7 @@ public class AuthService : IAuthService
         var user = await _identity.GetActiveUserAsync(userId, cancellationToken)
                    ?? throw new UnauthorizedException(SessionExpiredMessage);
 
-        var company = await _companies.GetByIdAsync(user.CompanyId, cancellationToken);
-        if (company is null || !company.IsActive)
-        {
-            throw new UnauthorizedException("This company account is not active.");
-        }
+        var company = EnsureCompanyHasAccess(await _companies.GetByIdAsync(user.CompanyId, cancellationToken));
 
         // Ends every existing session of this user, on every device...
         await _refreshTokens.RevokeAllForUserAsync(userId, cancellationToken);
@@ -222,5 +183,26 @@ public class AuthService : IAuthService
         };
 
         return (response, refresh.TokenHash);
+    }
+
+    // The one place that decides whether a company's people may get in, and tells them why not.
+    // The one place that decides whether a company's people may get in, and tells them why not.
+    // It returns the company (never null), so callers can use the result straight away.
+    private static Company EnsureCompanyHasAccess(Company? company)
+    {
+        if (company is null)
+        {
+            throw new UnauthorizedException("This company account is not active.");
+        }
+
+        if (!company.HasAccess(DateTime.UtcNow))
+        {
+            throw new UnauthorizedException(
+                company.IsActive
+                    ? "The subscription of this company has ended. Please contact support."
+                    : "This company account is not active. Please contact support.");
+        }
+
+        return company;
     }
 }

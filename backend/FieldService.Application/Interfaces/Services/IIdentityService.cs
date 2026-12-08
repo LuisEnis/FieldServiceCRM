@@ -27,4 +27,9 @@ public interface IIdentityService
     // Throws ValidationFailedException for a wrong current password or a weak new one.
     Task ChangePasswordAsync(
         int userId, string currentPassword, string newPassword, CancellationToken cancellationToken = default);
+
+    // Sets a new password without asking for the old one (for a forgotten password), and unlocks the account.
+    // The callers (AdminService, WorkerService) have already checked that the user belongs to the right company.
+    // Throws NotFoundException if the user doesn't exist, ValidationFailedException if the password is too weak.
+    Task ResetPasswordAsync(int userId, string newPassword, CancellationToken cancellationToken = default);
 }
