@@ -21,6 +21,7 @@ import { PagedResult } from '../../../core/models/common.models';
 import { Worker, WorkerQuery, WorkerStatusFilter } from '../../../core/models/worker.models';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm.service';
 import { WorkerFormDialog } from '../worker-form-dialog/worker-form-dialog';
+import { ResetPasswordDialog } from '../reset-password-dialog/reset-password-dialog';
 
 @Component({
   selector: 'app-workers-page',
@@ -157,6 +158,15 @@ export class WorkersPage {
           this.reload$.next();
         }
       });
+  }
+
+  protected resetPassword(worker: Worker): void {
+    this.dialog.open<ResetPasswordDialog, Worker, boolean>(ResetPasswordDialog, {
+      data: worker,
+      width: '480px',
+      maxWidth: '95vw',
+      autoFocus: 'dialog'
+    });
   }
 
   protected deactivate(worker: Worker): void {

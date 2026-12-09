@@ -40,4 +40,8 @@ export class WorkersApi {
   activate(id: number): Observable<void> {
     return this.http.post<void>(`${this.url}/${id}/activate`, {});
   }
+
+    resetPassword(id: number, newPassword: string): Observable<void> {
+    return this.http.post<void>(`${this.url}/${id}/reset-password`, { newPassword });
+  }
 }

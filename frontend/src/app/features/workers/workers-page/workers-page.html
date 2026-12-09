@@ -81,6 +81,9 @@
             <button mat-icon-button type="button" matTooltip="Edit" aria-label="Edit worker" (click)="edit(worker)">
               <mat-icon>edit</mat-icon>
             </button>
+            <button mat-icon-button type="button" matTooltip="Reset password" aria-label="Reset password" (click)="resetPassword(worker)">
+              <mat-icon>lock_reset</mat-icon>
+            </button>
             @if (worker.isActive) {
               <button mat-icon-button type="button" matTooltip="Deactivate" aria-label="Deactivate worker" (click)="deactivate(worker)">
                 <mat-icon>person_off</mat-icon>

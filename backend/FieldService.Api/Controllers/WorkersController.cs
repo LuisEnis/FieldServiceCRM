@@ -4,6 +4,7 @@ using FieldService.Application.Interfaces.Services;
 using FieldService.Domain.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using FieldService.Application.DTOs.Auth;
 
 namespace FieldService.Api.Controllers;
 
@@ -58,6 +59,14 @@ public class WorkersController : ControllerBase
     public async Task<IActionResult> Activate(int id, CancellationToken cancellationToken)
     {
         await _workers.ActivateAsync(id, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("{id:int}/reset-password")]
+    public async Task<IActionResult> ResetPassword(
+    int id, SetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await _workers.ResetPasswordAsync(id, request, cancellationToken);
         return NoContent();
     }
 }

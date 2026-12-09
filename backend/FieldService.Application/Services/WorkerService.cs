@@ -5,6 +5,7 @@ using FieldService.Application.Interfaces.Repositories;
 using FieldService.Application.Interfaces.Services;
 using FieldService.Domain.Abstractions;
 using FieldService.Domain.Common;
+using FieldService.Application.DTOs.Auth;
 
 namespace FieldService.Application.Services;
 
@@ -107,6 +108,22 @@ public class WorkerService : IWorkerService
         await EnsureWorkerCapacityAsync(companyId, cancellationToken);
 
         await _identity.SetActiveAsync(id, true, cancellationToken);
+    }
+
+    public async Task ResetPasswordAsync(
+    int id, SetPasswordRequest request, CancellationToken cancellationToken = default)
+    {
+        // Confirms the worker belongs to this company, and really is a worker, before anything is changed.
+        await GetOrThrowAsync(CurrentCompanyId, id, cancellationToken);
+
+        // The new password and the ended sessions succeed together, or neither does.
+        await using var transaction = await _unitOfWork.BeginTransactionAsync(cancellationToken);
+
+        await _identity.ResetPasswordAsync(id, request.NewPassword, cancellationToken);
+        await _refreshTokens.RevokeAllForUserAsync(id, cancellationToken);   // ends every session
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     // Also what a manager gets for another company's worker (or for a manager's id), because
