@@ -11,6 +11,7 @@ using FieldService.Infrastructure.Persistence;
 using FieldService.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -97,6 +98,22 @@ builder.Services
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
+builder.Services.AddRateLimiter(RateLimiting.Configure);
+
+// Behind a reverse proxy, the caller's real address and the original http/https arrive in headers.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+    // In Docker the proxy is another container, not "localhost", so it has to be trusted explicitly.
+    // Only turn this on when the API can be reached ONLY through the proxy, otherwise anyone could fake their address.
+    if (builder.Configuration.GetValue<bool>("ForwardedHeaders:TrustAllProxies"))
+    {
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    }
+});
+
 // Database and Identity
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -133,11 +150,13 @@ builder.Services.AddScoped<IAdminService, AdminService>();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();   // first, so everything after it sees the real address and scheme
+
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi().AllowAnonymous();   //the API description must be readable before login
+    app.MapOpenApi().AllowAnonymous();   // the API description must be readable before login
 
     app.UseSwaggerUI(options =>
     {
@@ -147,11 +166,32 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+// In production the proxy handles HTTPS, and the API itself only speaks plain HTTP inside the container.
+if (!app.Environment.IsProduction())
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseCors("Frontend");
-app.UseAuthentication();   
+app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
+
+// Used by Docker and monitoring: "/health" says the app is running, "/health/ready" also checks the database.
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+
+app.MapGet("/health/ready", async (AppDbContext db, CancellationToken cancellationToken) =>
+        await db.Database.CanConnectAsync(cancellationToken)
+            ? Results.Ok(new { status = "ready" })
+            : Results.StatusCode(StatusCodes.Status503ServiceUnavailable))
+    .AllowAnonymous();
+
+// Applies pending database migrations on startup. Turned on in the deployed environment only.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    await MigrateWithRetryAsync(app);
+}
 
 await IdentitySeeder.SeedAsync(
     app.Services,
@@ -161,3 +201,25 @@ await IdentitySeeder.SeedAsync(
         app.Configuration["Admin:FullName"] ?? "Platform Admin"));
 
 app.Run();
+
+// The database container may still be starting when the API starts, so a few retries are allowed.
+static async Task MigrateWithRetryAsync(WebApplication app)
+{
+    for (var attempt = 1; ; attempt++)
+    {
+        try
+        {
+            using var scope = app.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+            return;
+        }
+        catch (Exception exception) when (attempt < 10)
+        {
+            app.Logger.LogWarning(
+                exception,
+                "The database is not ready (attempt {Attempt} of 10). Trying again in 5 seconds.",
+                attempt);
+            await Task.Delay(TimeSpan.FromSeconds(5));
+        }
+    }
+}

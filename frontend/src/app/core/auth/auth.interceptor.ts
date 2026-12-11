@@ -36,9 +36,18 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       }
 
       return auth.refresh().pipe(
-        // If refreshing fails, the session is over: log out and pass the error on.
+        // Only the server rejecting the session (or having no session to refresh) ends it.
+        // A network problem or a busy server keeps the user signed in, so they can simply try again.
         catchError(refreshError => {
-          auth.logout();
+          const rejected =
+            !(refreshError instanceof HttpErrorResponse) ||
+            refreshError.status === 400 ||
+            refreshError.status === 401;
+
+          if (rejected) {
+            auth.logout();
+          }
+
           return throwError(() => refreshError);
         }),
         // If it works, send the original request again with the new token.

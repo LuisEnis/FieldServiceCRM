@@ -2,6 +2,8 @@
 using FieldService.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using FieldService.Api.Security;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace FieldService.Api.Controllers;
 
@@ -18,6 +20,7 @@ public class AuthController : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimitPolicies.Login)]
     public async Task<ActionResult<AuthResponse>> Login(
         LoginRequest request, CancellationToken cancellationToken)
     {
@@ -27,6 +30,7 @@ public class AuthController : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("refresh")]
+    [EnableRateLimiting(RateLimitPolicies.Session)]
     public async Task<ActionResult<AuthResponse>> Refresh(
     RefreshTokenRequest request, CancellationToken cancellationToken)
     {
@@ -38,6 +42,7 @@ public class AuthController : ControllerBase
     // The refresh token in the body is the proof of who is asking.
     [AllowAnonymous]
     [HttpPost("logout")]
+    [EnableRateLimiting(RateLimitPolicies.Session)]
     public async Task<IActionResult> Logout(
         RefreshTokenRequest request, CancellationToken cancellationToken)
     {
@@ -48,6 +53,7 @@ public class AuthController : ControllerBase
     // Any logged-in user (worker or manager) can change their own password.
     [Authorize]
     [HttpPost("change-password")]
+    [EnableRateLimiting(RateLimitPolicies.Password)]
     public async Task<ActionResult<AuthResponse>> ChangePassword(
         ChangePasswordRequest request, CancellationToken cancellationToken)
     {
