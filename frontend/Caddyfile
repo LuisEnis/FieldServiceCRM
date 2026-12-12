@@ -1,0 +1,25 @@
+# The address comes from SITE_ADDRESS. Empty means plain HTTP on port 80 (local testing).
+# A domain name (for example app.example.com) makes Caddy get an HTTPS certificate by itself.
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# API calls go to the API container. Caddy adds the X-Forwarded-For and X-Forwarded-Proto headers.
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	# Everything else is the Angular app. Unknown addresses fall back to index.html,
+	# so reloading the page on /customers still works.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
