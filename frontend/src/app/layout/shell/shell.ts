@@ -26,7 +26,8 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Tasks', icon: 'assignment', route: '/tasks', roles: ['Manager'] },
   { label: 'My tasks', icon: 'assignment_ind', route: '/tasks', roles: ['Worker'] },
   { label: 'Customers', icon: 'groups', route: '/customers', roles: ['Manager'] },
-  { label: 'Workers', icon: 'engineering', route: '/workers', roles: ['Manager'] }
+  { label: 'Workers', icon: 'engineering', route: '/workers', roles: ['Manager'] },
+  { label: 'Companies', icon: 'business', route: '/admin/companies', roles: ['Admin'] }
 ];
 
 @Component({
@@ -60,7 +61,7 @@ export class Shell {
     NAV_ITEMS.filter(item => item.roles.some(role => this.auth.hasRole(role)))
   );
 
-  protected readonly roleLabel = computed(() => (this.auth.isManager() ? 'Manager' : 'Worker'));
+  protected readonly roleLabel = this.auth.roleLabel;
 
   protected closeOnMobile(sidenav: MatSidenav): void {
     if (this.isMobile()) {

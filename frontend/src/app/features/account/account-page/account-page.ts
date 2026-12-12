@@ -30,7 +30,7 @@ export class AccountPage {
   protected readonly auth = inject(AuthService);
   private readonly snackBar = inject(MatSnackBar);
 
-  protected readonly role = this.auth.isManager() ? 'Manager' : 'Worker';
+  protected readonly role = this.auth.roleLabel();
 
   protected readonly form = new FormGroup({
     currentPassword: new FormControl('', {

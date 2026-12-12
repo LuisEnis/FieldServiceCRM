@@ -29,6 +29,8 @@ export class AuthService {
   readonly isLoggedIn = computed(() => this.currentUser() !== null);
   readonly isManager = computed(() => this.hasRole('Manager'));
   readonly isWorker = computed(() => this.hasRole('Worker'));
+  readonly isAdmin = computed(() => this.hasRole('Admin'));
+  readonly roleLabel = computed(() => (this.isAdmin() ? 'Admin' : this.isManager() ? 'Manager' : 'Worker'));
 
   hasRole(role: UserRole): boolean {
     return this.currentUser()?.roles.includes(role) ?? false;

@@ -1,0 +1,139 @@
+<div class="header">
+  <h1>Companies</h1>
+
+  <div class="header-actions">
+    <button mat-stroked-button type="button" (click)="refresh()" [disabled]="loading()">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+    <button mat-flat-button type="button" (click)="add()">
+      <mat-icon>add</mat-icon>
+      Add company
+    </button>
+  </div>
+</div>
+
+<mat-card appearance="outlined" class="filters">
+  <div class="filter-grid">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="wide">
+      <mat-label>Search</mat-label>
+      <mat-icon matPrefix>search</mat-icon>
+      <input matInput [formControl]="search" placeholder="Company name" />
+      @if (search.value) {
+        <button matSuffix mat-icon-button type="button" aria-label="Clear search" (click)="search.setValue('')">
+          <mat-icon>close</mat-icon>
+        </button>
+      }
+    </mat-form-field>
+
+    <app-searchable-select
+      label="Status"
+      [options]="statusOptions"
+      [clearable]="false"
+      [formControl]="status"
+    />
+
+    <app-searchable-select
+      label="Plan"
+      placeholder="Any plan"
+      [options]="planOptions"
+      [formControl]="plan"
+    />
+  </div>
+
+  <div class="filter-actions">
+    <span class="spacer"></span>
+    <button mat-button type="button" (click)="clearFilters()">Clear filters</button>
+  </div>
+</mat-card>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+@if (result(); as r) {
+  <mat-card appearance="outlined">
+    <div class="table-wrap">
+      <table
+        mat-table
+        [dataSource]="r.items"
+        matSort
+        matSortDisableClear
+        [matSortActive]="query().sortBy"
+        [matSortDirection]="query().sortDirection"
+        (matSortChange)="onSort($event)"
+      >
+        <ng-container matColumnDef="name">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="name">Company</th>
+          <td mat-cell *matCellDef="let company">
+            <a class="name-link" [routerLink]="['/admin/companies', company.id]">{{ company.name }}</a>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="plan">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="plan">Plan</th>
+          <td mat-cell *matCellDef="let company">{{ planLabel(company.plan) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let company">
+            <span class="badge" [class]="statusTone(company.status)">{{ statusLabel(company.status) }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="endsAt">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="endsat">Subscription ends</th>
+          <td mat-cell *matCellDef="let company">
+            @if (company.subscriptionEndsAtUtc) {
+              {{ company.subscriptionEndsAtUtc | date: 'd MMM y' }}
+              <div class="hint" [class.soon]="isExpiringSoon(company)">{{ endsHint(company) }}</div>
+            } @else {
+              <span class="muted-text">No end date</span>
+            }
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="managers">
+          <th mat-header-cell *matHeaderCellDef class="number">Managers</th>
+          <td mat-cell *matCellDef="let company" class="number">{{ company.managerCount }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="workers">
+          <th mat-header-cell *matHeaderCellDef class="number">Active workers</th>
+          <td mat-cell *matCellDef="let company" class="number">{{ company.activeWorkerCount }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="customers">
+          <th mat-header-cell *matHeaderCellDef class="number">Customers</th>
+          <td mat-cell *matCellDef="let company" class="number">{{ company.customerCount }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="tasks">
+          <th mat-header-cell *matHeaderCellDef class="number">Open tasks</th>
+          <td mat-cell *matCellDef="let company" class="number">{{ company.openTaskCount }}</td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+
+        <tr class="mat-row" *matNoDataRow>
+          <td class="empty" [attr.colspan]="columns.length">No companies match these filters.</td>
+        </tr>
+      </table>
+    </div>
+
+    <mat-paginator
+      [length]="r.totalCount"
+      [pageIndex]="query().page - 1"
+      [pageSize]="query().pageSize"
+      [pageSizeOptions]="[10, 25, 50]"
+      showFirstLastButtons
+      (page)="onPage($event)"
+    />
+  </mat-card>
+}

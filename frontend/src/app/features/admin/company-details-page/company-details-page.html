@@ -1,0 +1,180 @@
+<a mat-button routerLink="/admin/companies" class="back">
+  <mat-icon>arrow_back</mat-icon>
+  Companies
+</a>
+
+@if (loading()) {
+  <mat-progress-bar mode="indeterminate" />
+}
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+@if (company(); as c) {
+  <header class="title-row">
+    <div>
+      <h1>{{ c.name }}</h1>
+      <div class="badges">
+        <span class="badge" [class]="statusTone(c.status)">{{ statusLabel(c.status) }}</span>
+        <span class="plan">{{ planLabel(c.plan) }} plan</span>
+      </div>
+    </div>
+
+    <button mat-stroked-button type="button" (click)="toggleActive()" [disabled]="busy()">
+      <mat-icon>{{ c.isActive ? 'block' : 'check_circle' }}</mat-icon>
+      {{ c.isActive ? 'Disable' : 'Enable' }}
+    </button>
+  </header>
+
+  @if (c.status === disabledStatus) {
+    <mat-card appearance="outlined" class="banner">
+      This company is disabled: nobody there can sign in. Use <strong>Enable</strong> to let them back in.
+    </mat-card>
+  } @else if (c.status === expiredStatus) {
+    <mat-card appearance="outlined" class="banner">
+      The subscription has ended: nobody there can sign in. Extend it below to let them back in.
+    </mat-card>
+  }
+
+  <section class="grid">
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Company</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        <form [formGroup]="details" (ngSubmit)="saveDetails()" novalidate class="stack">
+          <mat-form-field appearance="outline">
+            <mat-label>Name</mat-label>
+            <input matInput formControlName="name" autocomplete="off" />
+            @if (details.controls.name.hasError('required')) {
+              <mat-error>The name is required</mat-error>
+            } @else if (details.controls.name.hasError('maxlength')) {
+              <mat-error>The name can have at most 200 characters</mat-error>
+            }
+          </mat-form-field>
+
+          <app-searchable-select
+            label="Plan"
+            errorText="Choose a plan"
+            [options]="planOptions"
+            [clearable]="false"
+            formControlName="plan"
+          />
+
+          @if (saveError(); as message) {
+            <p class="error" role="alert">{{ message }}</p>
+          }
+
+          <button mat-flat-button type="submit" class="save" [disabled]="busy() || !detailsChanged()">
+            Save changes
+          </button>
+        </form>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card appearance="outlined">
+      <mat-card-header>
+        <mat-card-title>Usage</mat-card-title>
+        <mat-card-subtitle>Numbers only, never the company's data</mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="stats">
+          <div class="stat">
+            <div class="value">{{ c.managerCount }}</div>
+            <div class="label">Managers</div>
+          </div>
+          <div class="stat">
+            <div class="value">{{ c.activeWorkerCount }}</div>
+            <div class="label">Active workers</div>
+          </div>
+          <div class="stat">
+            <div class="value">{{ c.customerCount }}</div>
+            <div class="label">Customers</div>
+          </div>
+          <div class="stat">
+            <div class="value">{{ c.openTaskCount }}</div>
+            <div class="label">Open tasks</div>
+          </div>
+        </div>
+        <p class="note">Created {{ c.createdAtUtc | date: 'd MMM y' }}</p>
+      </mat-card-content>
+    </mat-card>
+  </section>
+
+  <mat-card appearance="outlined" class="block">
+    <mat-card-header>
+      <mat-card-title>Subscription</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      <p class="current">
+        @if (c.subscriptionEndsAtUtc) {
+          Ends <strong>{{ c.subscriptionEndsAtUtc | date: 'EEE d MMM y, HH:mm' }}</strong>
+          ({{ endsText(c) }})
+        } @else {
+          No end date: the company can use the app until you disable it.
+        }
+      </p>
+
+      <h3 class="sub">Extend by</h3>
+      <div class="quick">
+        <button mat-stroked-button type="button" (click)="extend(1)" [disabled]="busy()">1 month</button>
+        <button mat-stroked-button type="button" (click)="extend(3)" [disabled]="busy()">3 months</button>
+        <button mat-stroked-button type="button" (click)="extend(6)" [disabled]="busy()">6 months</button>
+        <button mat-stroked-button type="button" (click)="extend(12)" [disabled]="busy()">1 year</button>
+      </div>
+      <p class="note">Counted from the current end date, or from today if it has already passed.</p>
+
+      <h3 class="sub">Or choose the last day</h3>
+      <div class="date-row">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Last day</mat-label>
+          <input matInput [matDatepicker]="picker" [formControl]="endDate" />
+          <mat-datepicker-toggle matIconSuffix [for]="picker" />
+          <mat-datepicker #picker />
+        </mat-form-field>
+
+        <button mat-flat-button type="button" (click)="saveDate()" [disabled]="busy() || !dateChanged()">
+          Set date
+        </button>
+
+        @if (c.subscriptionEndsAtUtc) {
+          <button mat-button type="button" (click)="removeEndDate()" [disabled]="busy()">
+            Remove end date
+          </button>
+        }
+      </div>
+      <p class="note">
+        The company can use the app until the end of that day. A date in the past ends the subscription right away.
+      </p>
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card appearance="outlined" class="block">
+    <mat-card-header>
+      <mat-card-title>Managers</mat-card-title>
+    </mat-card-header>
+    <mat-card-content>
+      @for (manager of managers(); track manager.id) {
+        <div class="manager">
+          <div class="who">
+            <div class="name">
+              {{ manager.fullName }}
+              @if (!manager.isActive) {
+                <span class="badge muted">Inactive</span>
+              }
+            </div>
+            <div class="email">{{ manager.email }}</div>
+          </div>
+
+          <button mat-stroked-button type="button" (click)="resetPassword(manager)">
+            <mat-icon>lock_reset</mat-icon>
+            Reset password
+          </button>
+        </div>
+      } @empty {
+        <p class="muted-text">This company has no managers.</p>
+      }
+    </mat-card-content>
+  </mat-card>
+}

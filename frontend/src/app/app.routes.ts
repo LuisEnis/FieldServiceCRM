@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
+import { authGuard, dashboardGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   {
@@ -17,17 +17,20 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         title: 'Dashboard - Field Service',
+        canActivate: [dashboardGuard],
         loadComponent: () =>
           import('./features/dashboard/dashboard-page/dashboard-page').then(m => m.DashboardPage)
       },
       {
         path: 'tasks',
         title: 'Tasks - Field Service',
+        canActivate: [roleGuard('Manager', 'Worker')],
         loadComponent: () => import('./features/tasks/tasks-page/tasks-page').then(m => m.TasksPage)
       },
       {
         path: 'tasks/:id',
         title: 'Task - Field Service',
+        canActivate: [roleGuard('Manager', 'Worker')],
         loadComponent: () =>
           import('./features/tasks/task-details-page/task-details-page').then(m => m.TaskDetailsPage)
       },
@@ -50,6 +53,22 @@ export const routes: Routes = [
         canActivate: [roleGuard('Manager')],
         loadComponent: () =>
           import('./features/workers/workers-page/workers-page').then(m => m.WorkersPage)
+      },
+      {
+        path: 'admin/companies',
+        title: 'Companies - Field Service',
+        canActivate: [roleGuard('Admin')],
+        loadComponent: () =>
+          import('./features/admin/companies-page/companies-page').then(m => m.CompaniesPage)
+      },
+      {
+        path: 'admin/companies/:id',
+        title: 'Company - Field Service',
+        canActivate: [roleGuard('Admin')],
+        loadComponent: () =>
+          import('./features/admin/company-details-page/company-details-page').then(
+            m => m.CompanyDetailsPage
+          )
       },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' }
     ]

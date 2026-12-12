@@ -1,0 +1,152 @@
+@if (created(); as company) {
+  <h2 mat-dialog-title>Company created</h2>
+
+  <mat-dialog-content class="content">
+    <p>
+      <strong>{{ company.name }}</strong> is ready. Give these sign-in details to the manager. They can change the
+      password on their <strong>Account</strong> page.
+    </p>
+
+    <dl class="details">
+      <dt>Address</dt>
+      <dd>{{ address }}</dd>
+
+      <dt>Email</dt>
+      <dd>{{ form.controls.managerEmail.value.trim() }}</dd>
+
+      <dt>Password</dt>
+      <dd><code>{{ form.controls.managerPassword.value }}</code></dd>
+    </dl>
+
+    <button mat-stroked-button type="button" class="copy" (click)="copy()">
+      <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+      {{ copied() ? 'Copied' : 'Copy sign-in details' }}
+    </button>
+
+    <p class="note">This is the last time the password is shown.</p>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-flat-button type="button" [mat-dialog-close]="company">Done</button>
+  </mat-dialog-actions>
+} @else {
+  <h2 mat-dialog-title>New company</h2>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <mat-dialog-content class="content">
+      <h3 class="section">Company</h3>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Company name</mat-label>
+        <input matInput formControlName="companyName" autocomplete="off" />
+        @if (form.controls.companyName.hasError('required')) {
+          <mat-error>Company name is required</mat-error>
+        } @else if (form.controls.companyName.hasError('maxlength')) {
+          <mat-error>The name can have at most 200 characters</mat-error>
+        }
+      </mat-form-field>
+
+      <app-searchable-select
+        label="Plan"
+        errorText="Choose a plan"
+        [options]="planOptions"
+        [clearable]="false"
+        formControlName="plan"
+      />
+
+      <mat-form-field appearance="outline">
+        <mat-label>Subscription ends (optional)</mat-label>
+        <input matInput [matDatepicker]="endPicker" [min]="today" formControlName="endDate" />
+        <mat-datepicker-toggle matIconSuffix [for]="endPicker" />
+        <mat-datepicker #endPicker />
+        <mat-hint>The company can use the app until the end of this day. Empty means no end date</mat-hint>
+        @if (form.controls.endDate.hasError('matDatepickerParse')) {
+          <mat-error>Enter a valid date</mat-error>
+        } @else if (form.controls.endDate.hasError('matDatepickerMin')) {
+          <mat-error>The end date can't be in the past</mat-error>
+        }
+      </mat-form-field>
+
+      <div class="quick">
+        <button mat-stroked-button type="button" (click)="setEnd(1)">+1 month</button>
+        <button mat-stroked-button type="button" (click)="setEnd(3)">+3 months</button>
+        <button mat-stroked-button type="button" (click)="setEnd(6)">+6 months</button>
+        <button mat-stroked-button type="button" (click)="setEnd(12)">+1 year</button>
+        <button mat-button type="button" (click)="setEnd(null)">No end date</button>
+      </div>
+
+      <h3 class="section">First manager</h3>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Full name</mat-label>
+        <input matInput formControlName="managerFullName" autocomplete="off" />
+        @if (form.controls.managerFullName.hasError('required')) {
+          <mat-error>Name is required</mat-error>
+        } @else if (form.controls.managerFullName.hasError('maxlength')) {
+          <mat-error>The name can have at most 150 characters</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Email</mat-label>
+        <input matInput type="email" formControlName="managerEmail" autocomplete="off" />
+        @if (form.controls.managerEmail.hasError('required')) {
+          <mat-error>Email is required</mat-error>
+        } @else if (form.controls.managerEmail.hasError('email')) {
+          <mat-error>Enter a valid email address</mat-error>
+        } @else if (form.controls.managerEmail.hasError('maxlength')) {
+          <mat-error>Email can have at most 256 characters</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>First password</mat-label>
+        <input
+          matInput
+          [type]="hidePassword() ? 'password' : 'text'"
+          formControlName="managerPassword"
+          autocomplete="new-password"
+        />
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          aria-label="Show or hide password"
+          (click)="hidePassword.set(!hidePassword())"
+        >
+          <mat-icon>{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+        <mat-hint>8+ characters with upper and lower case letters, a digit and a symbol</mat-hint>
+        @if (form.controls.managerPassword.hasError('required')) {
+          <mat-error>Password is required</mat-error>
+        } @else if (form.controls.managerPassword.hasError('minlength')) {
+          <mat-error>The password needs at least 8 characters</mat-error>
+        } @else if (form.controls.managerPassword.hasError('weakPassword')) {
+          <mat-error>Add upper and lower case letters, a digit and a symbol</mat-error>
+        } @else if (form.controls.managerPassword.hasError('maxlength')) {
+          <mat-error>The password can have at most 100 characters</mat-error>
+        }
+      </mat-form-field>
+
+      <button mat-stroked-button type="button" class="generate" (click)="generate()">
+        <mat-icon>auto_fix_high</mat-icon>
+        Generate a strong password
+      </button>
+
+      @if (errorMessage(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+      }
+    </mat-dialog-content>
+
+    <mat-dialog-actions align="end">
+      <button mat-button type="button" mat-dialog-close [disabled]="saving()">Cancel</button>
+      <button mat-flat-button type="submit" [disabled]="saving()">
+        @if (saving()) {
+          <mat-spinner [diameter]="20" />
+        } @else {
+          Create company
+        }
+      </button>
+    </mat-dialog-actions>
+  </form>
+}

@@ -33,3 +33,11 @@ export function roleGuard(...allowedRoles: UserRole[]): CanActivateFn {
       : router.createUrlTree(['/dashboard']);
   };
 }
+
+// The admin has no dashboard of their own: they start at the companies list.
+export const dashboardGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  return auth.hasRole('Admin') ? router.createUrlTree(['/admin/companies']) : true;
+};

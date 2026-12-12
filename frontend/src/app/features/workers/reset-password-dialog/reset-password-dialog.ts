@@ -6,13 +6,18 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { Observable } from 'rxjs';
 import { toErrorMessage } from '../../../core/api/api-error';
-import { WorkersApi } from '../../../core/api/workers.api';
-import { Worker } from '../../../core/models/worker.models';
 import { generatePassword } from '../../../shared/password-generator';
 import { strongPassword } from '../../../shared/validators';
 
-// Step 1: the manager chooses (or generates) a new password. Step 2: the dialog shows it once, so it can be copied.
+// What the dialog needs: a name to show, and how to set the password (workers and managers use different calls).
+export interface ResetPasswordDialogData {
+  name: string;
+  reset: (newPassword: string) => Observable<void>;
+}
+
+// Step 1: choose (or generate) a new password. Step 2: the dialog shows it once, so it can be copied.
 @Component({
   selector: 'app-reset-password-dialog',
   imports: [
@@ -28,9 +33,8 @@ import { strongPassword } from '../../../shared/validators';
   styleUrl: './reset-password-dialog.scss'
 })
 export class ResetPasswordDialog {
-  private readonly api = inject(WorkersApi);
   private readonly dialogRef = inject<MatDialogRef<ResetPasswordDialog, boolean>>(MatDialogRef);
-  protected readonly worker = inject<Worker>(MAT_DIALOG_DATA);
+  protected readonly target = inject<ResetPasswordDialogData>(MAT_DIALOG_DATA);
 
   protected readonly form = new FormGroup({
     password: new FormControl('', {
@@ -53,7 +57,7 @@ export class ResetPasswordDialog {
   protected generate(): void {
     this.form.controls.password.setValue(generatePassword());
     this.form.controls.password.markAsTouched();
-    this.hide.set(false);   // show it, so the manager can see what was generated
+    this.hide.set(false);   // show it, so the person can see what was generated
   }
 
   protected save(): void {
@@ -66,7 +70,7 @@ export class ResetPasswordDialog {
     this.errorMessage.set(null);
     this.dialogRef.disableClose = true;   // no accidental closing while saving
 
-    this.api.resetPassword(this.worker.id, this.form.controls.password.value).subscribe({
+    this.target.reset(this.form.controls.password.value).subscribe({
       next: () => {
         this.saving.set(false);
         this.dialogRef.disableClose = false;
