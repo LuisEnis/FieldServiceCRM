@@ -73,6 +73,8 @@ export class TaskDetailsPage {
   protected readonly backLabel = this.isManager ? 'Tasks' : 'My tasks';
   protected readonly archivedStatus = TaskStatus.Archived;
 
+  protected readonly productionCategory = ServiceCategory.Production;
+
   protected readonly task = signal<TaskDetail | null>(null);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);

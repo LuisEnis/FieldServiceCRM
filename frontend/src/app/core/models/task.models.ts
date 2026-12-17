@@ -11,7 +11,8 @@ export const ServiceCategory = {
   Repair: 3,
   Cleaning: 4,
   Inspection: 5,
-  Other: 6
+  Other: 6,
+  Production: 7
 } as const;
 export type ServiceCategory = (typeof ServiceCategory)[keyof typeof ServiceCategory];
 
@@ -36,7 +37,8 @@ export const SERVICE_CATEGORY_LABELS: Record<ServiceCategory, string> = {
   3: 'Repair',
   4: 'Cleaning',
   5: 'Inspection',
-  6: 'Other'
+  6: 'Other',
+  7: 'Production'
 };
 
 export interface TaskListItem {

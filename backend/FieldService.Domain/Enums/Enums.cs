@@ -13,5 +13,6 @@ public enum ServiceCategory
     Repair = 3,
     Cleaning = 4,
     Inspection = 5,
-    Other = 6
+    Other = 6,
+    Production = 7   // work done in the company's own workshop or factory: no customer visit
 }

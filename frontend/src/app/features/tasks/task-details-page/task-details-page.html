@@ -42,29 +42,33 @@
   <section class="grid">
     <mat-card appearance="outlined">
       <mat-card-header>
-        <mat-card-title>Customer and location</mat-card-title>
+        <mat-card-title>{{ t.category === productionCategory ? 'Customer' : 'Customer and location' }}</mat-card-title>
       </mat-card-header>
       <mat-card-content>
         <dl>
           <dt>Customer</dt>
           <dd>{{ t.customerName }}</dd>
 
-          <dt>Phone</dt>
-          <dd><a [href]="phoneUrl(t)">{{ t.customerPhone }}</a></dd>
+          @if (t.category !== productionCategory) {
+            <dt>Phone</dt>
+            <dd><a [href]="phoneUrl(t)">{{ t.customerPhone }}</a></dd>
 
-          <dt>Address</dt>
-          <dd>{{ t.customerAddress }}</dd>
+            <dt>Address</dt>
+            <dd>{{ t.customerAddress }}</dd>
 
-          @if (t.siteAddress) {
-            <dt>Job location</dt>
-            <dd>{{ t.siteAddress }}</dd>
+            @if (t.siteAddress) {
+              <dt>Job location</dt>
+              <dd>{{ t.siteAddress }}</dd>
+            }
           }
         </dl>
 
-        <a mat-stroked-button [href]="mapsUrl(t)" target="_blank" rel="noopener">
-          <mat-icon>map</mat-icon>
-          Open in maps
-        </a>
+        @if (t.category !== productionCategory) {
+          <a mat-stroked-button [href]="mapsUrl(t)" target="_blank" rel="noopener">
+            <mat-icon>map</mat-icon>
+            Open in maps
+          </a>
+        }
       </mat-card-content>
     </mat-card>
 

@@ -1,14 +1,18 @@
 import {
   SERVICE_CATEGORY_LABELS,
+  ServiceCategory,
   TASK_PRIORITY_LABELS,
   TaskStatusFilter
 } from '../core/models/task.models';
 import { SelectOption } from './searchable-select/searchable-select';
 
-// Ready-made option lists for the searchable dropdowns, shared by the list filters and the task form.
-export const CATEGORY_OPTIONS: SelectOption[] = Object.entries(SERVICE_CATEGORY_LABELS).map(
-  ([value, label]) => ({ value: Number(value), label })
-);
+// The order the categories are shown in, with "Other" last. The numbers are stored in the database and never change.
+const CATEGORY_ORDER: ServiceCategory[] = [1, 2, 3, 4, 5, 7, 6];
+
+export const CATEGORY_OPTIONS: SelectOption[] = CATEGORY_ORDER.map(value => ({
+  value,
+  label: SERVICE_CATEGORY_LABELS[value]
+}));
 
 export const PRIORITY_OPTIONS: SelectOption[] = Object.entries(TASK_PRIORITY_LABELS).map(
   ([value, label]) => ({ value: Number(value), label })
