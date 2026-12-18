@@ -17,7 +17,7 @@ namespace FieldService.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -56,7 +56,7 @@ namespace FieldService.Infrastructure.Migrations
                         .IsUnique()
                         .HasFilter("[IsPlatform] = 1");
 
-                    b.ToTable("Companies");
+                    b.ToTable("Companies", (string)null);
                 });
 
             modelBuilder.Entity("FieldService.Domain.Entities.Customer", b =>
@@ -107,7 +107,7 @@ namespace FieldService.Infrastructure.Migrations
 
                     b.HasIndex("CompanyId", "Name");
 
-                    b.ToTable("Customers");
+                    b.ToTable("Customers", (string)null);
                 });
 
             modelBuilder.Entity("FieldService.Domain.Entities.RefreshToken", b =>
@@ -146,7 +146,7 @@ namespace FieldService.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshTokens");
+                    b.ToTable("RefreshTokens", (string)null);
                 });
 
             modelBuilder.Entity("FieldService.Domain.Entities.ServiceTask", b =>
@@ -218,7 +218,7 @@ namespace FieldService.Infrastructure.Migrations
 
                     b.HasIndex("CompanyId", "Status", "DueDateUtc");
 
-                    b.ToTable("ServiceTasks");
+                    b.ToTable("ServiceTasks", (string)null);
                 });
 
             modelBuilder.Entity("FieldService.Domain.Entities.TaskNote", b =>
@@ -254,7 +254,7 @@ namespace FieldService.Infrastructure.Migrations
 
                     b.HasIndex("TaskId");
 
-                    b.ToTable("TaskNotes");
+                    b.ToTable("TaskNotes", (string)null);
                 });
 
             modelBuilder.Entity("FieldService.Infrastructure.Identity.ApplicationRole", b =>
