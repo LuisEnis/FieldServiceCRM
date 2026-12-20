@@ -22,11 +22,11 @@ interface NavItem {
 
 // The single source of truth for the menu. To add a page, add a line here.
 const NAV_ITEMS: NavItem[] = [
-  { label: 'Dashboard', icon: 'dashboard', route: '/dashboard', roles: ['Manager', 'Worker'] },
-  { label: 'Tasks', icon: 'assignment', route: '/tasks', roles: ['Manager'] },
+  { label: 'Dashboard', icon: 'dashboard', route: '/dashboard', roles: ['Manager', 'Coordinator', 'Worker'] },
+  { label: 'Tasks', icon: 'assignment', route: '/tasks', roles: ['Manager', 'Coordinator'] },
   { label: 'My tasks', icon: 'assignment_ind', route: '/tasks', roles: ['Worker'] },
-  { label: 'Customers', icon: 'groups', route: '/customers', roles: ['Manager'] },
-  { label: 'Workers', icon: 'engineering', route: '/workers', roles: ['Manager'] },
+  { label: 'Customers', icon: 'groups', route: '/customers', roles: ['Manager', 'Coordinator'] },
+    { label: 'Team', icon: 'engineering', route: '/team', roles: ['Manager', 'Coordinator'] },
   { label: 'Companies', icon: 'business', route: '/admin/companies', roles: ['Admin'] }
 ];
 

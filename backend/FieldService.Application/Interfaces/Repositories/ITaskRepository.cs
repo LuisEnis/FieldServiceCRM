@@ -27,4 +27,7 @@ public interface ITaskRepository
     Task<TaskCounts> GetCountsAsync(
         int? assignedWorkerId, DateTime nowUtc, DateTime completedSinceUtc,
         CancellationToken cancellationToken = default);
+
+    // How many New or in-progress tasks are assigned to this user, within the current company.
+    Task<int> CountOpenAssignedAsync(int workerId, CancellationToken cancellationToken = default);
 }

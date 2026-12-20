@@ -5,7 +5,6 @@ using FieldService.Application.Exceptions;
 using FieldService.Application.Interfaces.Repositories;
 using FieldService.Application.Interfaces.Services;
 using FieldService.Domain.Abstractions;
-using FieldService.Domain.Common;
 using FieldService.Domain.Entities;
 using FieldService.Domain.Enums;
 
@@ -49,15 +48,15 @@ public class TaskService : ITaskService
     private int CurrentUserId =>
         _currentUser.UserId ?? throw new UnauthorizedException("You must be logged in.");
 
-    // Anyone who isn't a manager gets the restricted worker view, so a missing role fails closed.
-    private bool IsManager => _currentUser.IsInRole(Roles.Manager);
+    // Managers and coordinators see every task of the company. Workers get the restricted view, so a missing role fails closed.
+    private bool CanManageWork => _currentUser.IsManagerOrCoordinator;
 
     // ---------- Reading ----------
 
     public async Task<PagedResult<TaskListItemDto>> GetPagedAsync(
         TaskQuery query, CancellationToken cancellationToken = default)
     {
-        if (!IsManager)
+        if (!CanManageWork)
         {
             RestrictToCurrentWorker(query);
         }
@@ -83,7 +82,7 @@ public class TaskService : ITaskService
     public async Task<TaskDetailDto> CreateAsync(
         CreateTaskRequest request, CancellationToken cancellationToken = default)
     {
-        EnsureManager();
+        EnsureCanManageWork();
         var companyId = CurrentCompanyId;
 
         var customer = await _customers.GetByIdAsync(request.CustomerId, cancellationToken)
@@ -126,7 +125,7 @@ public class TaskService : ITaskService
     public async Task<TaskDetailDto> UpdateAsync(
         int id, UpdateTaskRequest request, CancellationToken cancellationToken = default)
     {
-        EnsureManager();
+        EnsureCanManageWork();
         var task = await GetVisibleTrackedAsync(id, cancellationToken);
 
         if (task.Status == ServiceTaskStatus.Archived)
@@ -160,7 +159,7 @@ public class TaskService : ITaskService
     public async Task<TaskDetailDto> AssignAsync(
         int id, AssignTaskRequest request, CancellationToken cancellationToken = default)
     {
-        EnsureManager();
+        EnsureCanManageWork();
         var task = await GetVisibleTrackedAsync(id, cancellationToken);
 
         if (task.Status == ServiceTaskStatus.Archived)
@@ -186,7 +185,7 @@ public class TaskService : ITaskService
 
     public async Task ArchiveAsync(int id, CancellationToken cancellationToken = default)
     {
-        EnsureManager();
+        EnsureCanManageWork();
         var task = await GetVisibleTrackedAsync(id, cancellationToken);
 
         if (task.Status == ServiceTaskStatus.Archived)
@@ -200,7 +199,7 @@ public class TaskService : ITaskService
 
     public async Task RestoreAsync(int id, CancellationToken cancellationToken = default)
     {
-        EnsureManager();
+        EnsureCanManageWork();
         var task = await GetVisibleTrackedAsync(id, cancellationToken);
 
         if (task.Status != ServiceTaskStatus.Archived)
@@ -236,7 +235,7 @@ public class TaskService : ITaskService
 
         if (task.Status != request.Status)
         {
-            if (!IsManager && !IsAllowedForWorker(task.Status, request.Status))
+            if (!CanManageWork && !IsAllowedForWorker(task.Status, request.Status))
             {
                 throw new ForbiddenException(
                     "Workers can start and complete their tasks, but only a manager can reopen them.");
@@ -284,17 +283,17 @@ public class TaskService : ITaskService
 
     // ---------- Access rules ----------
 
-    private void EnsureManager()
+    private void EnsureCanManageWork()
     {
-        if (!IsManager)
+        if (!CanManageWork)
         {
-            throw new ForbiddenException("Only a manager can do this.");
+            throw new ForbiddenException("Only a manager or a coordinator can do this.");
         }
     }
 
     // Managers see every task of the company. Workers see only their own, and never archived ones.
     private bool CanSee(ServiceTask task) =>
-        IsManager ||
+        CanManageWork ||
         (task.AssignedWorkerId == CurrentUserId && task.Status != ServiceTaskStatus.Archived);
 
     // Tasks the user can't see are reported as "not found", so nobody learns whether an id exists.
@@ -335,7 +334,7 @@ public class TaskService : ITaskService
             // Solo plan: the company's one active worker gets every new task automatically.
             var active = await _workers.GetPagedAsync(
                 companyId,
-                new WorkerQuery { Status = WorkerStatusFilter.Active, PageSize = 1 },
+                new WorkerQuery { Status = WorkerStatusFilter.Active, Role = TeamRole.Worker, PageSize = 1 },
                 cancellationToken);
 
             return active.Items.FirstOrDefault()?.Id;
@@ -359,6 +358,11 @@ public class TaskService : ITaskService
         if (!worker.IsActive)
         {
             throw new BusinessRuleException("Tasks can't be assigned to a deactivated worker.");
+        }
+
+        if (worker.Role != TeamRole.Worker)
+        {
+            throw new BusinessRuleException("Tasks can only be assigned to workers.");
         }
     }
 

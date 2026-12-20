@@ -34,9 +34,9 @@ public class DashboardService : IDashboardService
 
     public async Task<ManagerDashboardDto> GetManagerDashboardAsync(CancellationToken cancellationToken = default)
     {
-        if (!_currentUser.IsInRole(Roles.Manager))
+        if (!_currentUser.IsManagerOrCoordinator)
         {
-            throw new ForbiddenException("Only a manager can see this dashboard.");
+            throw new ForbiddenException("Only a manager or a coordinator can see this dashboard.");
         }
 
         var now = DateTime.UtcNow;

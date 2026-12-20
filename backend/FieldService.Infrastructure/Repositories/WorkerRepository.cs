@@ -11,15 +11,6 @@ namespace FieldService.Infrastructure.Repositories;
 
 public class WorkerRepository : IWorkerRepository
 {
-    // Translated to SQL as part of the query, so only these columns are read from the database.
-    private static readonly Expression<Func<ApplicationUser, WorkerDto>> ToDto = u => new WorkerDto
-    {
-        Id = u.Id,
-        FullName = u.FullName,
-        Email = u.Email ?? string.Empty,
-        IsActive = u.IsActive
-    };
-
     private readonly AppDbContext _db;
 
     public WorkerRepository(AppDbContext db)
@@ -27,33 +18,57 @@ public class WorkerRepository : IWorkerRepository
         _db = db;
     }
 
+    // Translated to SQL as part of the query, so only these columns are read from the database.
+    // The role comes from a small subquery: a coordinator has the Coordinator role, everyone else on the team is a worker.
+    private Expression<Func<ApplicationUser, WorkerDto>> ToDto => u => new WorkerDto
+    {
+        Id = u.Id,
+        FullName = u.FullName,
+        Email = u.Email ?? string.Empty,
+        IsActive = u.IsActive,
+        Role = _db.UserRoles.Any(ur =>
+            ur.UserId == u.Id &&
+            _db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Coordinator))
+            ? TeamRole.Coordinator
+            : TeamRole.Worker
+    };
+
     public async Task<PagedResult<WorkerDto>> GetPagedAsync(
         int companyId, WorkerQuery query, CancellationToken cancellationToken = default)
     {
-        var workers = WorkersOf(companyId);
+        var team = TeamOf(companyId);
 
-        workers = query.Status switch
+        team = query.Status switch
         {
-            WorkerStatusFilter.Inactive => workers.Where(u => !u.IsActive),
-            WorkerStatusFilter.All => workers,
-            _ => workers.Where(u => u.IsActive)
+            WorkerStatusFilter.Inactive => team.Where(u => !u.IsActive),
+            WorkerStatusFilter.All => team,
+            _ => team.Where(u => u.IsActive)
         };
+
+        if (query.Role is not null)
+        {
+            var roleName = query.Role == TeamRole.Coordinator ? Roles.Coordinator : Roles.Worker;
+
+            team = team.Where(u => _db.UserRoles.Any(ur =>
+                ur.UserId == u.Id &&
+                _db.Roles.Any(r => r.Id == ur.RoleId && r.Name == roleName)));
+        }
 
         if (!string.IsNullOrWhiteSpace(query.Search))
         {
             var term = query.Search.Trim();
-            workers = workers.Where(u =>
+            team = team.Where(u =>
                 u.FullName.Contains(term) ||
                 (u.Email != null && u.Email.Contains(term)));
         }
 
-        var totalCount = await workers.CountAsync(cancellationToken);
+        var totalCount = await team.CountAsync(cancellationToken);
 
-        workers = ApplySorting(workers, query);
+        team = ApplySorting(team, query);
 
         var skip = (int)Math.Min((long)(query.Page - 1) * query.PageSize, int.MaxValue);
 
-        var items = await workers
+        var items = await team
             .Skip(skip)
             .Take(query.PageSize)
             .Select(ToDto)
@@ -65,38 +80,53 @@ public class WorkerRepository : IWorkerRepository
     public Task<WorkerDto?> GetByIdAsync(
         int companyId, int workerId, CancellationToken cancellationToken = default)
     {
-        return WorkersOf(companyId)
+        return TeamOf(companyId)
             .Where(u => u.Id == workerId)
             .Select(ToDto)
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    // Only workers count toward the plan's limit, so coordinators are not included here.
     public Task<int> CountActiveAsync(int companyId, CancellationToken cancellationToken = default)
     {
-        return WorkersOf(companyId).CountAsync(u => u.IsActive, cancellationToken);
+        return _db.Users
+            .AsNoTracking()
+            .Where(u => u.CompanyId == companyId && u.IsActive)
+            .Where(u => _db.UserRoles.Any(ur =>
+                ur.UserId == u.Id &&
+                _db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Worker)))
+            .CountAsync(cancellationToken);
     }
 
-    // The company filter AND the role check live here, in one place: users of this company who have the Worker role.
-    // Managers are excluded, so they never show up in the worker list.
-    private IQueryable<ApplicationUser> WorkersOf(int companyId)
+    // The company filter AND the role check live here, in one place: users of this company who are workers or coordinators.
+    // Managers and the admin are excluded, so they never show up in the team list or can be touched through it.
+    private IQueryable<ApplicationUser> TeamOf(int companyId)
     {
         return _db.Users
             .AsNoTracking()
             .Where(u => u.CompanyId == companyId)
             .Where(u => _db.UserRoles.Any(ur =>
                 ur.UserId == u.Id &&
-                _db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Worker)));
+                _db.Roles.Any(r => r.Id == ur.RoleId &&
+                    (r.Name == Roles.Worker || r.Name == Roles.Coordinator))));
     }
 
-    private static IQueryable<ApplicationUser> ApplySorting(IQueryable<ApplicationUser> workers, WorkerQuery query)
+    private IQueryable<ApplicationUser> ApplySorting(IQueryable<ApplicationUser> team, WorkerQuery query)
     {
         var descending = query.SortDirection == SortDirection.Desc;
 
         // Only these names are accepted from the client; anything else falls back to sorting by name.
-        var ordered = query.SortBy?.Trim().ToLowerInvariant() switch
+        IOrderedQueryable<ApplicationUser> ordered = query.SortBy?.Trim().ToLowerInvariant() switch
         {
-            "email" => descending ? workers.OrderByDescending(u => u.Email) : workers.OrderBy(u => u.Email),
-            _ => descending ? workers.OrderByDescending(u => u.FullName) : workers.OrderBy(u => u.FullName)
+            "email" => descending ? team.OrderByDescending(u => u.Email) : team.OrderBy(u => u.Email),
+            "role" => descending
+                ? team.OrderByDescending(u => _db.UserRoles.Any(ur =>
+                    ur.UserId == u.Id &&
+                    _db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Coordinator)))
+                : team.OrderBy(u => _db.UserRoles.Any(ur =>
+                    ur.UserId == u.Id &&
+                    _db.Roles.Any(r => r.Id == ur.RoleId && r.Name == Roles.Coordinator))),
+            _ => descending ? team.OrderByDescending(u => u.FullName) : team.OrderBy(u => u.FullName)
         };
 
         // A tie-breaker keeps the order stable between pages.

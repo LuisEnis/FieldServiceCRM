@@ -26,6 +26,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TaskDetail } from '../../../core/models/task.models';
 import { TaskFormDialog } from '../task-form-dialog/task-form-dialog';
+import { TeamRole } from '../../../core/models/worker.models';
 import {
   SERVICE_CATEGORY_LABELS,
   ServiceCategory,
@@ -49,7 +50,7 @@ import {
 } from '../../../shared/task-options';
 import { TaskList } from '../../../shared/task-list/task-list';
 
-function defaultQuery(isManager: boolean): TaskQuery {
+function defaultQuery(canManageWork: boolean): TaskQuery {
   return {
     page: 1,
     pageSize: 10,
@@ -57,7 +58,7 @@ function defaultQuery(isManager: boolean): TaskQuery {
     sortDirection: 'asc',
     search: '',
     // A manager starts with everything; a worker starts with what still needs doing.
-    status: isManager ? 'Active' : 'Open',
+    status: canManageWork ? 'Active' : 'Open',
     customerId: null,
     assignedWorkerId: null,
     unassigned: false,
@@ -117,13 +118,13 @@ export class TasksPage {
   private readonly router = inject(Router);
 
   // The role can't change while this page is open, so it is read once.
-  protected readonly isManager = this.auth.isManager();
-  protected readonly title = this.isManager ? 'Tasks' : 'My tasks';
-  protected readonly columns = this.isManager
+  protected readonly canManageWork = this.auth.canManageWork();
+  protected readonly title = this.canManageWork ? 'Tasks' : 'My tasks';
+  protected readonly columns = this.canManageWork
     ? ['title', 'customer', 'category', 'priority', 'status', 'worker', 'dueDate']
     : ['title', 'customer', 'category', 'priority', 'status', 'dueDate'];
 
-  protected readonly statusOptions = this.isManager
+  protected readonly statusOptions = this.canManageWork
     ? MANAGER_STATUS_FILTER_OPTIONS
     : WORKER_STATUS_FILTER_OPTIONS;
   protected readonly categoryOptions = CATEGORY_OPTIONS;
@@ -132,7 +133,7 @@ export class TasksPage {
     return SERVICE_CATEGORY_LABELS[category];
   }
 
-  private readonly defaults = defaultQuery(this.isManager);
+  private readonly defaults = defaultQuery(this.canManageWork);
 
   // Everything the list is currently showing: page, sort and filters.
   protected readonly query = signal<TaskQuery>(this.defaults);
@@ -184,7 +185,8 @@ export class TasksPage {
         sortBy: 'name',
         sortDirection: 'asc',
         search: term,
-        status: 'All'
+        status: 'All',
+        role: TeamRole.Worker   // only workers can be assigned tasks
       })
       .pipe(
         map(result =>

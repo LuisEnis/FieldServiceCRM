@@ -24,13 +24,13 @@ export const routes: Routes = [
       {
         path: 'tasks',
         title: 'Tasks - Field Service',
-        canActivate: [roleGuard('Manager', 'Worker')],
+        canActivate: [roleGuard('Manager', 'Coordinator', 'Worker')],
         loadComponent: () => import('./features/tasks/tasks-page/tasks-page').then(m => m.TasksPage)
       },
       {
         path: 'tasks/:id',
         title: 'Task - Field Service',
-        canActivate: [roleGuard('Manager', 'Worker')],
+        canActivate: [roleGuard('Manager', 'Coordinator', 'Worker')],
         loadComponent: () =>
           import('./features/tasks/task-details-page/task-details-page').then(m => m.TaskDetailsPage)
       },
@@ -43,14 +43,14 @@ export const routes: Routes = [
       {
         path: 'customers',
         title: 'Customers - Field Service',
-        canActivate: [roleGuard('Manager')],
+        canActivate: [roleGuard('Manager', 'Coordinator')],
         loadComponent: () =>
           import('./features/customers/customers-page/customers-page').then(m => m.CustomersPage)
       },
       {
-        path: 'workers',
-        title: 'Workers - Field Service',
-        canActivate: [roleGuard('Manager')],
+        path: 'team',
+        title: 'Team - Field Service',
+        canActivate: [roleGuard('Manager', 'Coordinator')],
         loadComponent: () =>
           import('./features/workers/workers-page/workers-page').then(m => m.WorkersPage)
       },

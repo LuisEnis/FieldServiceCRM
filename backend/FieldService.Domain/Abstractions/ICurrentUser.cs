@@ -6,4 +6,7 @@ public interface ICurrentUser
     int? UserId { get; }
 
     bool IsInRole(string role);
+
+    // A manager or a coordinator: the people who run the company's customers, tasks and dashboards.
+    bool IsManagerOrCoordinator { get; }
 }

@@ -27,10 +27,27 @@ export class AuthService {
   // Read-only views for the rest of the app.
   readonly user = this.currentUser.asReadonly();
   readonly isLoggedIn = computed(() => this.currentUser() !== null);
-  readonly isManager = computed(() => this.hasRole('Manager'));
-  readonly isWorker = computed(() => this.hasRole('Worker'));
+  
   readonly isAdmin = computed(() => this.hasRole('Admin'));
-  readonly roleLabel = computed(() => (this.isAdmin() ? 'Admin' : this.isManager() ? 'Manager' : 'Worker'));
+
+  // The top person of a company: the only one who can manage the team.
+  readonly isManager = computed(() => this.hasRole('Manager'));
+  readonly isCoordinator = computed(() => this.hasRole('Coordinator'));
+
+  // A manager or a coordinator: they run the company's customers, tasks and dashboards.
+  readonly canManageWork = computed(() => this.isManager() || this.isCoordinator());
+
+  readonly isWorker = computed(() => this.hasRole('Worker'));
+
+  readonly roleLabel = computed(() =>
+    this.isAdmin()
+      ? 'Admin'
+      : this.isManager()
+        ? 'Manager'
+        : this.isCoordinator()
+          ? 'Coordinator'
+          : 'Worker'
+  );
 
   hasRole(role: UserRole): boolean {
     return this.currentUser()?.roles.includes(role) ?? false;

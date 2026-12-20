@@ -172,6 +172,25 @@ public class IdentityService : IIdentityService
         await _userManager.ResetAccessFailedCountAsync(user);
     }
 
+    public async Task ChangeRoleAsync(
+    int userId, string fromRole, string toRole, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString())
+                   ?? throw new NotFoundException("User", userId);
+
+        var removed = await _userManager.RemoveFromRoleAsync(user, fromRole);
+        if (!removed.Succeeded)
+        {
+            throw ToException(removed);
+        }
+
+        var added = await _userManager.AddToRoleAsync(user, toRole);
+        if (!added.Succeeded)
+        {
+            throw ToException(added);
+        }
+    }
+
     private static Exception ToException(IdentityResult result)
     {
         if (result.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName"))

@@ -8,7 +8,7 @@ import { WorkerDashboard } from '../worker-dashboard/worker-dashboard';
   selector: 'app-dashboard-page',
   imports: [ManagerDashboard, WorkerDashboard],
   template: `
-    @if (auth.isManager()) {
+    @if (auth.canManageWork()) {
       <app-manager-dashboard />
     } @else {
       <app-worker-dashboard />

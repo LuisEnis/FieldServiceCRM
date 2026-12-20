@@ -17,7 +17,7 @@ public class DashboardController : ControllerBase
         _dashboard = dashboard;
     }
 
-    [Authorize(Roles = Roles.Manager)]
+    [Authorize(Roles = Roles.ManagerOrCoordinator)]
     [HttpGet("manager")]
     public async Task<ActionResult<ManagerDashboardDto>> GetManagerDashboard(CancellationToken cancellationToken)
     {

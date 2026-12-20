@@ -1,4 +1,5 @@
 ﻿using FieldService.Domain.Abstractions;
+using FieldService.Domain.Common;
 
 namespace FieldService.Api.Security;
 
@@ -25,4 +26,6 @@ public class CurrentUser : ICurrentUser
     {
         return _httpContextAccessor.HttpContext?.User.IsInRole(role) ?? false;
     }
+
+    public bool IsManagerOrCoordinator => IsInRole(Roles.Manager) || IsInRole(Roles.Coordinator);
 }

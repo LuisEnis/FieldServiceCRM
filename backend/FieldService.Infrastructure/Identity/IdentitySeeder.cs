@@ -25,7 +25,7 @@ public static class IdentitySeeder
     {
         var roleManager = services.GetRequiredService<RoleManager<ApplicationRole>>();
 
-        foreach (var roleName in new[] { Roles.Admin, Roles.Manager, Roles.Worker })
+        foreach (var roleName in new[] { Roles.Admin, Roles.Manager, Roles.Coordinator, Roles.Worker })
         {
             if (await roleManager.RoleExistsAsync(roleName))
             {

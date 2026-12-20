@@ -22,7 +22,7 @@
       </div>
     </div>
 
-    @if (isManager && t.status !== archivedStatus) {
+    @if (canManageWork && t.status !== archivedStatus) {
       <button mat-stroked-button type="button" (click)="edit()" [disabled]="busy()">
         <mat-icon>edit</mat-icon>
         Edit
@@ -33,7 +33,7 @@
   @if (t.status === archivedStatus) {
     <mat-card appearance="outlined" class="banner">
       <span>This task is archived. It is hidden from the lists and can't be changed.</span>
-      @if (isManager) {
+      @if (canManageWork) {
         <button mat-flat-button type="button" (click)="restore()" [disabled]="busy()">Restore</button>
       }
     </mat-card>
@@ -153,7 +153,7 @@
         }
       </mat-card-content>
     </mat-card>
-  } @else if (!isManager && t.status !== archivedStatus) {
+  } @else if (!canManageWork && t.status !== archivedStatus) {
     <mat-card appearance="outlined" class="block">
       <mat-card-content>This task is completed. Only a manager can reopen it.</mat-card-content>
     </mat-card>
@@ -225,7 +225,7 @@
     }
   </mat-card>
 
-  @if (isManager && t.status !== archivedStatus) {
+  @if (canManageWork && t.status !== archivedStatus) {
     <div class="danger-zone">
       <button mat-stroked-button type="button" class="danger" (click)="archive()" [disabled]="busy()">
         <mat-icon>archive</mat-icon>

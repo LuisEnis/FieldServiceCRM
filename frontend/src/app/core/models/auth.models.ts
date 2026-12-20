@@ -1,4 +1,4 @@
-export type UserRole = 'Admin' | 'Manager' | 'Worker';
+export type UserRole = 'Admin' | 'Manager' | 'Coordinator' | 'Worker';
 
 export interface LoginRequest {
   email: string;

@@ -22,6 +22,10 @@ export class WorkersApi {
       params = params.set('search', query.search.trim());
     }
 
+    if (query.role !== null) {
+      params = params.set('role', query.role);
+    }
+
     return this.http.get<PagedResult<Worker>>(this.url, { params });
   }
 

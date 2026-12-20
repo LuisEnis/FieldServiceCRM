@@ -9,7 +9,7 @@ namespace FieldService.Api.Controllers;
 
 [ApiController]
 [Route("api/customers")]
-[Authorize(Roles = Roles.Manager)]   // every endpoint below is Manager-only
+[Authorize(Roles = Roles.ManagerOrCoordinator)]   // every endpoint below is Manager-only
 public class CustomersController : ControllerBase
 {
     private readonly ICustomerService _customers;

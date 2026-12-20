@@ -32,4 +32,7 @@ public interface IIdentityService
     // The callers (AdminService, WorkerService) have already checked that the user belongs to the right company.
     // Throws NotFoundException if the user doesn't exist, ValidationFailedException if the password is too weak.
     Task ResetPasswordAsync(int userId, string newPassword, CancellationToken cancellationToken = default);
+
+    // Moves a user from one role to another. The callers have already checked the rules and the company.
+    Task ChangeRoleAsync(int userId, string fromRole, string toRole, CancellationToken cancellationToken = default);
 }

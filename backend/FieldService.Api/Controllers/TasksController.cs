@@ -9,7 +9,7 @@ namespace FieldService.Api.Controllers;
 
 [ApiController]
 [Route("api/tasks")]
-[Authorize(Roles = Roles.Manager + "," + Roles.Worker)]   // the default for every endpoint below
+[Authorize(Roles = Roles.Manager + "," + Roles.Coordinator + "," + Roles.Worker)]   // the default for every endpoint below
 public class TasksController : ControllerBase
 {
     private readonly ITaskService _tasks;
@@ -33,7 +33,7 @@ public class TasksController : ControllerBase
         return Ok(await _tasks.GetByIdAsync(id, cancellationToken));
     }
 
-    [Authorize(Roles = Roles.Manager)]
+    [Authorize(Roles = Roles.ManagerOrCoordinator)]
     [HttpPost]
     public async Task<ActionResult<TaskDetailDto>> Create(
         CreateTaskRequest request, CancellationToken cancellationToken)
@@ -42,7 +42,7 @@ public class TasksController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = task.Id }, task);
     }
 
-    [Authorize(Roles = Roles.Manager)]
+    [Authorize(Roles = Roles.ManagerOrCoordinator)]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<TaskDetailDto>> Update(
         int id, UpdateTaskRequest request, CancellationToken cancellationToken)
@@ -50,7 +50,7 @@ public class TasksController : ControllerBase
         return Ok(await _tasks.UpdateAsync(id, request, cancellationToken));
     }
 
-    [Authorize(Roles = Roles.Manager)]
+    [Authorize(Roles = Roles.ManagerOrCoordinator)]
     [HttpPost("{id:int}/assign")]
     public async Task<ActionResult<TaskDetailDto>> Assign(
         int id, AssignTaskRequest request, CancellationToken cancellationToken)
@@ -66,7 +66,7 @@ public class TasksController : ControllerBase
         return Ok(await _tasks.ChangeStatusAsync(id, request, cancellationToken));
     }
 
-    [Authorize(Roles = Roles.Manager)]
+    [Authorize(Roles = Roles.ManagerOrCoordinator)]
     [HttpPost("{id:int}/archive")]
     public async Task<IActionResult> Archive(int id, CancellationToken cancellationToken)
     {
@@ -74,7 +74,7 @@ public class TasksController : ControllerBase
         return NoContent();
     }
 
-    [Authorize(Roles = Roles.Manager)]
+    [Authorize(Roles = Roles.ManagerOrCoordinator)]
     [HttpPost("{id:int}/restore")]
     public async Task<IActionResult> Restore(int id, CancellationToken cancellationToken)
     {

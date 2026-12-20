@@ -1,4 +1,4 @@
-<h2 mat-dialog-title>{{ isEdit ? 'Edit worker' : 'New worker' }}</h2>
+<h2 mat-dialog-title>{{ isEdit ? 'Edit team member' : 'New team member' }}</h2>
 
 <form [formGroup]="form" (ngSubmit)="save()" novalidate>
   <mat-dialog-content class="content">
@@ -49,14 +49,27 @@
         @if (form.controls.password.hasError('required')) {
           <mat-error>Password is required</mat-error>
         } @else if (form.controls.password.hasError('minlength')) {
-          <mat-error>Password needs at least 8 characters</mat-error>
+          <mat-error>The password needs at least 8 characters</mat-error>
         } @else if (form.controls.password.hasError('weakPassword')) {
           <mat-error>Add upper and lower case letters, a digit and a symbol</mat-error>
         } @else if (form.controls.password.hasError('maxlength')) {
-          <mat-error>Password can have at most 100 characters</mat-error>
+          <mat-error>The password can have at most 100 characters</mat-error>
         }
       </mat-form-field>
     }
+
+    <app-searchable-select
+      label="Role"
+      errorText="Choose a role"
+      [options]="roleOptions"
+      [clearable]="false"
+      formControlName="role"
+    />
+
+    <p class="note">
+      Workers do the field work and count toward your plan's worker limit. Coordinators run customers and
+      tasks like a manager, but can't manage the team.
+    </p>
 
     @if (errorMessage(); as message) {
       <p class="error" role="alert">{{ message }}</p>
@@ -69,7 +82,7 @@
       @if (saving()) {
         <mat-spinner [diameter]="20" />
       } @else {
-        {{ isEdit ? 'Save changes' : 'Add worker' }}
+        {{ isEdit ? 'Save changes' : 'Add team member' }}
       }
     </button>
   </mat-dialog-actions>

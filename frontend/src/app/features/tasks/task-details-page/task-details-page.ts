@@ -69,8 +69,8 @@ export class TaskDetailsPage {
   // The ":id" part of the address, for example /tasks/12.
   private readonly taskId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
-  protected readonly isManager = this.auth.isManager();
-  protected readonly backLabel = this.isManager ? 'Tasks' : 'My tasks';
+  protected readonly canManageWork = this.auth.canManageWork();
+  protected readonly backLabel = this.canManageWork ? 'Tasks' : 'My tasks';
   protected readonly archivedStatus = TaskStatus.Archived;
 
   protected readonly productionCategory = ServiceCategory.Production;
@@ -101,7 +101,7 @@ export class TaskDetailsPage {
   protected readonly canAssign = computed(() => {
     const task = this.task();
     return (
-      this.isManager &&
+      this.canManageWork &&
       task !== null &&
       (task.status === TaskStatus.New || task.status === TaskStatus.InProgress)
     );
@@ -123,12 +123,12 @@ export class TaskDetailsPage {
       case TaskStatus.InProgress:
         return [
           { label: 'Mark as done', icon: 'check_circle', status: TaskStatus.Done, primary: true },
-          ...(this.isManager
+          ...(this.canManageWork
             ? [{ label: 'Back to new', icon: 'undo', status: TaskStatus.New, primary: false }]
             : [])
         ];
       case TaskStatus.Done:
-        return this.isManager
+        return this.canManageWork
           ? [{ label: 'Reopen', icon: 'replay', status: TaskStatus.InProgress, primary: false }]
           : [];
       default:

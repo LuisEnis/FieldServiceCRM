@@ -1,17 +1,23 @@
 <div class="header">
-  <h1>Workers</h1>
+  <h1>Team</h1>
 
   <div class="header-actions">
     <button mat-stroked-button type="button" (click)="refresh()" [disabled]="loading()">
       <mat-icon>refresh</mat-icon>
       Refresh
     </button>
-    <button mat-flat-button type="button" (click)="add()">
-      <mat-icon>add</mat-icon>
-      Add worker
-    </button>
+    @if (canManageTeam) {
+      <button mat-flat-button type="button" (click)="add()">
+        <mat-icon>add</mat-icon>
+        Add team member
+      </button>
+    }
   </div>
 </div>
+
+@if (!canManageTeam) {
+  <p class="note">You can see the team here. Only a manager can add or change team members.</p>
+}
 
 <section class="filters">
   <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
@@ -25,8 +31,16 @@
     }
   </mat-form-field>
 
+  <app-searchable-select
+    class="role-filter"
+    label="Role"
+    placeholder="Everyone"
+    [options]="roleOptions"
+    [formControl]="role"
+  />
+
   <mat-button-toggle-group
-    aria-label="Which workers to show"
+    aria-label="Which team members to show"
     [value]="query().status"
     (change)="onStatusChange($event.value)"
   >
@@ -66,6 +80,13 @@
           <td mat-cell *matCellDef="let worker">{{ worker.email }}</td>
         </ng-container>
 
+        <ng-container matColumnDef="role">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>Role</th>
+          <td mat-cell *matCellDef="let worker">
+            <span class="badge" [class]="roleTone(worker.role)">{{ roleLabel(worker.role) }}</span>
+          </td>
+        </ng-container>
+
         <ng-container matColumnDef="status">
           <th mat-header-cell *matHeaderCellDef>Status</th>
           <td mat-cell *matCellDef="let worker">
@@ -78,18 +99,18 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef></th>
           <td mat-cell *matCellDef="let worker" class="actions">
-            <button mat-icon-button type="button" matTooltip="Edit" aria-label="Edit worker" (click)="edit(worker)">
+            <button mat-icon-button type="button" matTooltip="Edit" aria-label="Edit team member" (click)="edit(worker)">
               <mat-icon>edit</mat-icon>
             </button>
             <button mat-icon-button type="button" matTooltip="Reset password" aria-label="Reset password" (click)="resetPassword(worker)">
               <mat-icon>lock_reset</mat-icon>
             </button>
             @if (worker.isActive) {
-              <button mat-icon-button type="button" matTooltip="Deactivate" aria-label="Deactivate worker" (click)="deactivate(worker)">
+              <button mat-icon-button type="button" matTooltip="Deactivate" aria-label="Deactivate team member" (click)="deactivate(worker)">
                 <mat-icon>person_off</mat-icon>
               </button>
             } @else {
-              <button mat-icon-button type="button" matTooltip="Activate" aria-label="Activate worker" (click)="activate(worker)">
+              <button mat-icon-button type="button" matTooltip="Activate" aria-label="Activate team member" (click)="activate(worker)">
                 <mat-icon>person_add</mat-icon>
               </button>
             }
@@ -100,7 +121,7 @@
         <tr mat-row *matRowDef="let row; columns: columns"></tr>
 
         <tr class="mat-row" *matNoDataRow>
-          <td class="empty" [attr.colspan]="columns.length">No workers match these filters.</td>
+          <td class="empty" [attr.colspan]="columns.length">No team members match these filters.</td>
         </tr>
       </table>
     </div>

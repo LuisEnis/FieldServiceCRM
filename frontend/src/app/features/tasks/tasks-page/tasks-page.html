@@ -6,7 +6,7 @@
       <mat-icon>refresh</mat-icon>
       Refresh
     </button>
-    @if (isManager) {
+    @if (canManageWork) {
       <button mat-flat-button type="button" (click)="add()">
         <mat-icon>add</mat-icon>
         Add task
@@ -35,7 +35,7 @@
       [formControl]="status"
     />
 
-    @if (isManager) {
+    @if (canManageWork) {
       <app-searchable-select
         label="Customer"
         placeholder="Any customer"
@@ -77,7 +77,7 @@
   </div>
 
   <div class="filter-actions">
-    @if (isManager) {
+    @if (canManageWork) {
       <mat-slide-toggle [checked]="unassigned()" (change)="onUnassignedChange($event.checked)">
         Unassigned only
       </mat-slide-toggle>
@@ -172,7 +172,7 @@
 
     <!-- Narrow screens: a card list -->
     <div class="mobile-only cards">
-      <app-task-list [tasks]="r.items" [showWorker]="isManager" emptyText="No tasks match these filters." />
+      <app-task-list [tasks]="r.items" [showWorker]="canManageWork" emptyText="No tasks match these filters." />
     </div>
 
     <mat-paginator

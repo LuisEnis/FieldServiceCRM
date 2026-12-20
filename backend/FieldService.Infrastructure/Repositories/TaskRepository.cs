@@ -127,6 +127,14 @@ public class TaskRepository : ITaskRepository
         await _db.TaskNotes.AddAsync(note, cancellationToken);
     }
 
+    public Task<int> CountOpenAssignedAsync(int workerId, CancellationToken cancellationToken = default)
+    {
+        return _db.ServiceTasks.CountAsync(
+            t => t.AssignedWorkerId == workerId &&
+                 (t.Status == ServiceTaskStatus.New || t.Status == ServiceTaskStatus.InProgress),
+            cancellationToken);
+    }
+
     public async Task<TaskCounts> GetCountsAsync(
     int? assignedWorkerId, DateTime nowUtc, DateTime completedSinceUtc,
     CancellationToken cancellationToken = default)

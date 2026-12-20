@@ -3,6 +3,7 @@ import { Observable, map } from 'rxjs';
 import { CustomersApi } from '../core/api/customers.api';
 import { WorkersApi } from '../core/api/workers.api';
 import { SelectOption } from './searchable-select/searchable-select';
+import { TeamRole } from '../core/models/worker.models';
 
 // Answers "which customers or workers match what the user typed?" for the searchable dropdowns.
 @Injectable({ providedIn: 'root' })
@@ -41,7 +42,8 @@ export class LookupService {
         sortBy: 'name',
         sortDirection: 'asc',
         search: term,
-        status: includeInactive ? 'All' : 'Active'
+        status: includeInactive ? 'All' : 'Active',
+        role: TeamRole.Worker   // only workers can be assigned tasks
       })
       .pipe(
         map(result =>
